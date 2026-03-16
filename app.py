@@ -260,5 +260,7 @@ def export(fmt):
     return send_file(buffer, mimetype='application/pdf', as_attachment=True, download_name=f"Nexus_Report_{target}.pdf")
 
 if __name__ == "__main__":
+    # This line is the key: it pulls the port assigned by Render
     port = int(os.environ.get("PORT", 5000))
+    # It must listen on 0.0.0.0 to be accessible from the internet
     app.run(host='0.0.0.0', port=port)
