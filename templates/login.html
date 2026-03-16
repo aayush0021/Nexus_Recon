@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NexusRecon | System Auth</title>
+    <style>
+        :root {
+            --bg: #010409;
+            --panel: #0d1117;
+            --blue: #58a6ff;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --red: #da3633;
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); 
+            height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; 
+        }
+
+        /* --- ANTI-YELLOW HACK --- */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active {
+            -webkit-text-fill-color: var(--blue) !important;
+            -webkit-box-shadow: 0 0 0px 1000px #161b22 inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .auth-card { 
+            width: 350px; background: var(--panel); padding: 40px; border-radius: 12px; 
+            border: 1px solid var(--border); text-align: center;
+            box-shadow: 0 0 20px rgba(88, 166, 255, 0.1);
+        }
+
+        h2 { color: var(--blue); letter-spacing: 3px; text-transform: uppercase; font-size: 1.2rem; margin-bottom: 25px; }
+        
+        .input-group { text-align: left; margin-bottom: 15px; }
+        label { font-size: 0.7rem; color: #8b949e; text-transform: uppercase; margin-left: 5px; }
+
+        input { 
+            width: 100%; background: #161b22; border: 1px solid var(--border); 
+            color: white; padding: 12px; border-radius: 6px; box-sizing: border-box; 
+            margin-top: 5px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--blue); box-shadow: 0 0 8px rgba(88, 166, 255, 0.2); }
+
+        button { 
+            width: 100%; background: #21262d; color: var(--blue); border: 1px solid var(--blue); 
+            padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; 
+            margin-top: 20px; transition: 0.2s; text-transform: uppercase;
+        }
+        button:hover { background: var(--blue); color: white; box-shadow: 0 0 15px var(--blue); }
+
+        .footer-text { font-size: 0.8rem; margin-top: 20px; color: #8b949e; }
+        .footer-text a { color: var(--blue); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <h2>Operator Login</h2>
+        <form method="POST">
+            <div class="input-group">
+                <label>System ID</label>
+                <input type="text" name="username" placeholder="Enter Identifier" required>
+            </div>
+            <div class="input-group">
+                <label>Security Key</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit">Initialize Session</button>
+        </form>
+        <p class="footer-text">New Operator? <a href="/register">Enroll Here</a></p>
+    </div>
+</body>
+</html>
