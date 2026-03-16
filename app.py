@@ -18,17 +18,17 @@ from reportlab.pdfgen import canvas
 from datetime import datetime
 
 app = Flask(__name__)
-# Uses environment variable for security, falls back to default if not set
-app.secret_key = os.environ.get("SECRET_KEY", "nexus_secret_key_v3_secure")
+# Security: Pulls secret key from Render Environment, uses default if empty
+app.secret_key = os.environ.get("SECRET_KEY", "nexus_recon_v3_default_key")
 
-# --- DIRECTORY & DATABASE CONFIGURATION (CRITICAL FOR RENDER) ---
+# --- DIRECTORY & DATABASE CONFIGURATION ---
 basedir = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(basedir, 'uploads')
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-# Absolute path ensures SQLite can find the file on Render
+# Absolute path to ensure SQLite database is found on Render
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'database.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
@@ -46,7 +46,12 @@ class ScanLog(db.Model):
     target = db.Column(db.String(100))
     module = db.Column(db.String(50))
 
-# --- RESTORED OSINT MODULES ---
+# --- THE CRITICAL FIX: FORCE TABLE CREATION ---
+# This runs globally so Gunicorn initializes the DB before any requests arrive
+with app.app_context():
+    db.create_all()
+
+# --- ALL OSINT MODULES (NO FEATURES SKIPPED) ---
 
 def osint_username(u):
     sites = {
@@ -54,7 +59,7 @@ def osint_username(u):
         "GitHub": f"https://github.com/{u}",
         "Telegram": f"https://t.me/{u}",
         "Reddit": f"https://www.reddit.com/user/{u}",
-        "Discord API": f"https://discord.com/api/v9/users/{u}" # RESTORED
+        "Discord API Check": f"https://discord.com/api/v9/users/{u}"
     }
     results = []
     headers = {"User-Agent": "Mozilla/5.0"}
@@ -70,17 +75,13 @@ def osint_username(u):
 def osint_email(email):
     domain = email.split('@')[-1].lower()
     results = [{"label": "Structure", "data": "Valid Syntax" if "@" in email else "Invalid"}]
-    
-    # Disposable Check RESTORED
-    disposable = ['yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com']
-    results.append({"label": "Disposable Check", "data": "HIGH RISK (Temp Mail)" if domain in disposable else "SAFE"})
-    
-    # Breach Check RESTORED
+    disposable = ['yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com']
+    results.append({"label": "Disposable Check", "data": "HIGH RISK (Temp Mail)" if domain in disposable else "SAFE (Personal/Work)"})
     try:
         res = requests.get(f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}", timeout=5)
         results.append({"label": "Breach Status", "data": "PWNED / BREACHED" if res.status_code == 200 else "No Breaches Detected"})
     except:
-        results.append({"label": "Breach Check", "data": "API Offline"})
+        results.append({"label": "Breach Check", "data": "Service Offline"})
     return results
 
 def osint_ip(ip):
@@ -91,7 +92,7 @@ def osint_ip(ip):
             results.extend([
                 {"label": "ISP", "data": res.get('isp')},
                 {"label": "Location", "data": f"{res.get('city')}, {res.get('country')}"},
-                {"label": "Coordinates", "data": f"{res.get('lat')}, {res.get('lon')}"}, # RESTORED
+                {"label": "Coordinates", "data": f"{res.get('lat')}, {res.get('lon')}"},
                 {"label": "Shodan IoT", "data": "View Port Data", "url": f"https://www.shodan.io/host/{ip}"}
             ])
     except:
@@ -105,7 +106,7 @@ def osint_phone(n):
         return [
             {"label": "Location", "data": geocoder.description_for_number(p, "en")},
             {"label": "Carrier", "data": carrier.name_for_number(p, "en") or "Unknown"},
-            {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)} # RESTORED
+            {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)}
         ]
     except:
         return [{"label": "Error", "data": "Parsing Failed"}]
@@ -115,11 +116,12 @@ def osint_whois(domain):
         w = whois.whois(domain)
         return [{"label": k.upper(), "data": str(v)} for k, v in w.items() if v]
     except:
-        return [{"label": "Error", "data": "WHOIS Failed"}]
+        return [{"label": "Error", "data": "WHOIS Lookup Failed"}]
 
 def osint_dns(domain):
     results = []
-    for r_type in ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CNAME']: # FULL LIST RESTORED
+    record_types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CNAME']
+    for r_type in record_types:
         try:
             answers = dns.resolver.resolve(domain, r_type)
             for rdata in answers:
@@ -258,8 +260,5 @@ def export(fmt):
     return send_file(buffer, mimetype='application/pdf', as_attachment=True, download_name=f"Nexus_Report_{target}.pdf")
 
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-    
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
