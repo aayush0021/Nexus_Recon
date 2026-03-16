@@ -1,0 +1,9 @@
+Flask
+Flask-SQLAlchemy
+requests
+python-whois
+dnspython
+phonenumbers
+Pillow
+reportlab
+gunicorn
