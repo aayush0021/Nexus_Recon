@@ -303,7 +303,11 @@ def export(fmt):
     buffer.seek(0)
     return send_file(buffer, mimetype='application/pdf', as_attachment=True, download_name=f"Nexus_Report_{target}.pdf")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
+    # This part is the "Magic Fix" for Render
     with app.app_context():
-        db.create_all()
-    app.run(debug=True)
+        db.create_all()  # This creates the .db file and all tables automatically
+    
+    # Render uses the PORT environment variable
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
