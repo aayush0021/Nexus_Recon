@@ -15,17 +15,21 @@ from PIL.ExifTags import TAGS
 from phonenumbers import geocoder, carrier
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
+from datetime import datetime
 
 app = Flask(__name__)
-app.secret_key = "nexus_secret_key"
+# Uses environment variable for security, falls back to default if not set
+app.secret_key = os.environ.get("SECRET_KEY", "nexus_secret_key_v3_secure")
 
-# --- CONFIGURATION ---
-UPLOAD_FOLDER = 'uploads'
+# --- DIRECTORY & DATABASE CONFIGURATION (CRITICAL FOR RENDER) ---
+basedir = os.path.abspath(os.path.dirname(__file__))
+UPLOAD_FOLDER = os.path.join(basedir, 'uploads')
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+# Absolute path ensures SQLite can find the file on Render
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'database.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -42,14 +46,15 @@ class ScanLog(db.Model):
     target = db.Column(db.String(100))
     module = db.Column(db.String(50))
 
-# --- MODULE 1: USERNAME SEARCH (Inc. Telegram/Discord) ---
+# --- RESTORED OSINT MODULES ---
+
 def osint_username(u):
     sites = {
         "Instagram": f"https://www.instagram.com/{u}/",
         "GitHub": f"https://github.com/{u}",
         "Telegram": f"https://t.me/{u}",
         "Reddit": f"https://www.reddit.com/user/{u}",
-        "Discord Check": f"https://discord.com/api/v9/users/{u}"
+        "Discord API": f"https://discord.com/api/v9/users/{u}" # RESTORED
     }
     results = []
     headers = {"User-Agent": "Mozilla/5.0"}
@@ -62,24 +67,22 @@ def osint_username(u):
             results.append({"label": platform, "data": "ERROR", "url": None})
     return results
 
-# --- MODULE 2: ADVANCED EMAIL INTEL (Inc. HIBP & Disposable Check) ---
 def osint_email(email):
     domain = email.split('@')[-1].lower()
     results = [{"label": "Structure", "data": "Valid Syntax" if "@" in email else "Invalid"}]
     
-    # Disposable Email Check
-    disposable = ['yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com']
-    results.append({"label": "Disposable Check", "data": "HIGH RISK (Temp Mail)" if domain in disposable else "SAFE (Personal/Work)"})
+    # Disposable Check RESTORED
+    disposable = ['yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com']
+    results.append({"label": "Disposable Check", "data": "HIGH RISK (Temp Mail)" if domain in disposable else "SAFE"})
     
-    # HIBP Breach Check (Public API Simulation)
+    # Breach Check RESTORED
     try:
         res = requests.get(f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}", timeout=5)
         results.append({"label": "Breach Status", "data": "PWNED / BREACHED" if res.status_code == 200 else "No Breaches Detected"})
     except:
-        results.append({"label": "Breach Check", "data": "Service Offline"})
+        results.append({"label": "Breach Check", "data": "API Offline"})
     return results
 
-# --- MODULE 3: IP RECON (Inc. Shodan Links) ---
 def osint_ip(ip):
     results = []
     try:
@@ -88,14 +91,13 @@ def osint_ip(ip):
             results.extend([
                 {"label": "ISP", "data": res.get('isp')},
                 {"label": "Location", "data": f"{res.get('city')}, {res.get('country')}"},
-                {"label": "Coordinates", "data": f"{res.get('lat')}, {res.get('lon')}"},
+                {"label": "Coordinates", "data": f"{res.get('lat')}, {res.get('lon')}"}, # RESTORED
                 {"label": "Shodan IoT", "data": "View Port Data", "url": f"https://www.shodan.io/host/{ip}"}
             ])
     except:
         results.append({"label": "Error", "data": "Recon Failed"})
     return results
 
-# --- MODULE 4: PHONE LOOKUP ---
 def osint_phone(n):
     try:
         p = phonenumbers.parse(n, None)
@@ -103,25 +105,21 @@ def osint_phone(n):
         return [
             {"label": "Location", "data": geocoder.description_for_number(p, "en")},
             {"label": "Carrier", "data": carrier.name_for_number(p, "en") or "Unknown"},
-            {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)}
+            {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)} # RESTORED
         ]
     except:
         return [{"label": "Error", "data": "Parsing Failed"}]
 
-# --- MODULE 5: ADVANCED WHOIS ---
 def osint_whois(domain):
     try:
         w = whois.whois(domain)
-        # Filters out empty values and shows everything
         return [{"label": k.upper(), "data": str(v)} for k, v in w.items() if v]
     except:
-        return [{"label": "Error", "data": "WHOIS Lookup Failed"}]
+        return [{"label": "Error", "data": "WHOIS Failed"}]
 
-# --- MODULE 6: ADVANCED DNS ---
 def osint_dns(domain):
     results = []
-    record_types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CNAME']
-    for r_type in record_types:
+    for r_type in ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CNAME']: # FULL LIST RESTORED
         try:
             answers = dns.resolver.resolve(domain, r_type)
             for rdata in answers:
@@ -130,7 +128,6 @@ def osint_dns(domain):
             continue
     return results if results else [{"label": "DNS", "data": "No Public Records"}]
 
-# --- MODULE 7: ADVANCED DORK GEN ---
 def osint_dork(target):
     return [
         {"label": "Cloud Leaks", "data": "S3 Buckets", "url": f"https://www.google.com/search?q=site:s3.amazonaws.com+%22{target}%22"},
@@ -140,7 +137,6 @@ def osint_dork(target):
         {"label": "Admin Panels", "data": "Login Portals", "url": f"https://www.google.com/search?q=site:{target}+inurl:admin+OR+inurl:login"}
     ]
 
-# --- MODULE 8: METADATA ---
 def extract_meta(path):
     results = []
     try:
@@ -156,6 +152,7 @@ def extract_meta(path):
     return results
 
 # --- ROUTES ---
+
 @app.route('/')
 def index():
     return redirect(url_for('login'))
@@ -189,15 +186,12 @@ def dashboard():
         return redirect(url_for('login'))
     
     result, target_name = [], ""
-    
-    # NEW: Fetch last 5 scans for the sidebar history
     history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
 
     if request.method == 'POST':
         module = request.form.get('module')
         target_name = request.form.get('target', '').strip()
         
-        # ... (Keep your existing if/elif module logic exactly as it is) ...
         if module == "username": result = osint_username(target_name)
         elif module == "email": result = osint_email(target_name)
         elif module == "ip": result = osint_ip(target_name)
@@ -213,20 +207,15 @@ def dashboard():
                 file.save(path)
                 result = extract_meta(path)
 
-        # Save scan to database
         new_scan = ScanLog(user=session['user'], target=target_name, module=module)
         db.session.add(new_scan)
         db.session.commit()
         
         session['last_res'] = result
         session['last_target'] = target_name
-        
-        # Refresh history after new scan
         history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
 
     return render_template('dashboard.html', result=result, target_name=target_name, history=history)
-
-from datetime import datetime
 
 @app.route('/export/<fmt>')
 def export(fmt):
@@ -238,76 +227,39 @@ def export(fmt):
     if fmt == 'json':
         return send_file(io.BytesIO(json.dumps(res, indent=4).encode()), mimetype='application/json', as_attachment=True, download_name=f"{target}.json")
     
-    # ADVANCED PDF GENERATION
     buffer = io.BytesIO()
     p = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
 
-    # --- Header Section ---
-    p.setFillColorRGB(0.03, 0.04, 0.05) # Dark Background for header
+    p.setFillColorRGB(0.03, 0.04, 0.05)
     p.rect(0, height-100, width, 100, fill=1)
-    
-    p.setFillColorRGB(0.34, 0.65, 1) # Neon Blue
+    p.setFillColorRGB(0.34, 0.65, 1)
     p.setFont("Helvetica-Bold", 22)
     p.drawString(50, height-50, "NEXUS RECONNAISSANCE REPORT")
-    
     p.setFillColorRGB(1, 1, 1)
     p.setFont("Helvetica", 10)
     p.drawString(50, height-75, f"TARGET: {target.upper()}")
     p.drawRightString(width-50, height-75, f"DATE: {timestamp}")
 
-    # --- Metadata Section ---
-    p.setFillColorRGB(0, 0, 0)
-    p.setFont("Helvetica-Bold", 12)
-    p.drawString(50, height-130, "OPERATION DETAILS")
-    p.setFont("Helvetica", 10)
-    p.drawString(50, height-150, f"Lead Operator: {operator}")
-    p.drawString(50, height-165, f"Security Classification: Level Alpha (Restricted)")
-    p.line(50, height-175, width-50, height-175)
-
-    # --- Results Table ---
     y = height - 210
-    p.setFont("Helvetica-Bold", 11)
-    p.drawString(55, y, "CLASSIFICATION")
-    p.drawString(200, y, "INTELLIGENCE DATA")
-    y -= 10
-    p.line(50, y, width-50, y)
-    y -= 20
-
-    p.setFont("Helvetica", 10)
+    p.setFillColorRGB(0,0,0)
     for item in res:
-        if y < 80: # Pagination
+        if y < 80: 
             p.showPage()
             y = height - 50
-            p.setFont("Helvetica", 10)
-
         p.setFont("Helvetica-Bold", 9)
         p.drawString(55, y, str(item['label']).upper())
         p.setFont("Helvetica", 9)
-        
-        # Handle long text wrap
-        data_text = str(item['data'])
-        if len(data_text) > 75:
-            data_text = data_text[:72] + "..."
-        p.drawString(200, y, data_text)
-        
+        p.drawString(200, y, str(item['data'])[:75])
         y -= 20
-        p.setStrokeColorRGB(0.9, 0.9, 0.9)
-        p.line(50, y+5, width-50, y+5)
-
-    # --- Footer ---
-    p.setFont("Helvetica-Oblique", 8)
-    p.drawCentredString(width/2, 30, "Generated by Nexus Recon V3 Intelligence Framework - Internal Use Only")
 
     p.save()
     buffer.seek(0)
     return send_file(buffer, mimetype='application/pdf', as_attachment=True, download_name=f"Nexus_Report_{target}.pdf")
 
 if __name__ == "__main__":
-    # This part is the "Magic Fix" for Render
     with app.app_context():
-        db.create_all()  # This creates the .db file and all tables automatically
+        db.create_all()
     
-    # Render uses the PORT environment variable
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
