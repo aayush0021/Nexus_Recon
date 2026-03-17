@@ -108,6 +108,19 @@
             display: none; position: fixed; inset: 0; background: rgba(1,4,9,0.9);
             z-index: 1000; flex-direction: column; align-items: center; justify-content: center;
         }
+        
+        /* File upload indicator */
+        #file-indicator {
+            display: none;
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(88, 166, 255, 0.1);
+            border: 1px solid var(--blue);
+            border-radius: 4px;
+            font-size: 0.65rem;
+            color: var(--blue);
+        }
+        
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
     </style>
 </head>
@@ -127,11 +140,18 @@
         <aside class="sidebar">
             <form id="recon-form" method="POST" enctype="multipart/form-data">
                 <label style="font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;">TARGET_IDENTIFIER</label>
-                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN" required value="{{ target_name if target_name }}">
+                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN (Optional for file upload)" value="{{ target_name if target_name }}">
                 
                 <div style="margin-top: 10px; display: flex; justify-content: space-between;">
-                   <label style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">[ ATTACH_FILE ]<input type="file" name="metadata_file" style="display:none;"></label>
-                   <button type="button" onclick="document.getElementById('target-box').value=''" style="background:none; border:none; color:var(--red); font-size:0.6rem; cursor:pointer;">[ CLEAR_BUFFER ]</button>
+                   <label id="file-upload-label" style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">
+                       [ ATTACH_FILE ]
+                       <input type="file" id="metadata-file-input" name="metadata_file" accept="image/*" style="display:none;">
+                   </label>
+                   <button type="button" onclick="clearForm()" style="background:none; border:none; color:var(--red); font-size:0.6rem; cursor:pointer;">[ CLEAR_BUFFER ]</button>
+                </div>
+                
+                <div id="file-indicator">
+                    📎 <span id="file-name"></span>
                 </div>
 
                 <div class="module-list">
@@ -204,10 +224,53 @@
     </div>
 
     <script>
-        document.getElementById('recon-form').onsubmit = function() {
+        // Handle file selection
+        document.getElementById('metadata-file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const indicator = document.getElementById('file-indicator');
+            const fileName = document.getElementById('file-name');
+            
+            if (file) {
+                fileName.textContent = file.name;
+                indicator.style.display = 'block';
+            } else {
+                indicator.style.display = 'none';
+            }
+        });
+        
+        // Clear form function
+        function clearForm() {
+            document.getElementById('target-box').value = '';
+            document.getElementById('metadata-file-input').value = '';
+            document.getElementById('file-indicator').style.display = 'none';
+        }
+        
+        // Form validation
+        document.getElementById('recon-form').onsubmit = function(e) {
+            const module = e.submitter.value;
+            const target = document.getElementById('target-box').value.trim();
+            const file = document.getElementById('metadata-file-input').files[0];
+            
+            // Metadata module only needs file
+            if (module === 'metadata') {
+                if (!file) {
+                    alert('⚠️ Please attach an image file for metadata analysis');
+                    e.preventDefault();
+                    return false;
+                }
+            } else {
+                // Other modules need target
+                if (!target) {
+                    alert('⚠️ Please enter a target identifier');
+                    e.preventDefault();
+                    return false;
+                }
+            }
+            
             document.getElementById('loading-overlay').style.display = 'flex';
         };
 
+        // Live feed animation
         const stream = document.getElementById('log-stream');
         setInterval(() => {
             const logs = ["> Scanning packets...", "> Resolving DNS...", "> Pinging target...", "> Metadata extracted.", "> Bypassing firewall...", "> API Handshake...", "> Analyzing headers..."];
