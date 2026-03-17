@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang=\"en\">
+<html lang="en">
 <head>
-    <meta charset=\"UTF-8\">
-    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>NexusRecon | Intelligence Workstation</title>
     <style>
         :root {
@@ -35,7 +35,6 @@
         /* --- RESPONSIVE LAYOUT STRUCTURE --- */
         .app-container { 
             display: grid; 
-            /* PC View: Sidebar | Main | Feed */
             grid-template-columns: var(--sidebar-width) 1fr 300px; 
             grid-template-rows: 70px 1fr; 
             height: 100vh; gap: 12px; padding: 12px; box-sizing: border-box; 
@@ -55,26 +54,26 @@
             .app-container {
                 display: flex;
                 flex-direction: column;
-                height: auto; /* Allow scrolling on mobile */
+                height: auto;
                 overflow-y: visible;
             }
-            body { overflow: auto; } /* Enable scrolling */
+            body { overflow: auto; }
             header { height: auto; padding: 15px; flex-direction: column; gap: 10px; text-align: center; }
             .sidebar, .main-content, .feed-sidebar { width: 100% !important; height: auto; margin-bottom: 10px; }
             .logo { font-size: 1.1rem; }
         }
 
-        /* --- UI COMPONENTS --- */
         .logo { font-size: 1.4rem; font-weight: 900; color: var(--blue); letter-spacing: 5px; }
         .operator-badge { background: rgba(35, 134, 54, 0.1); border: 1px solid var(--green); padding: 8px 12px; border-radius: 4px; color: var(--green); font-size: 0.7rem; }
         
-        input[type=\"text\"] { 
+        input[type="text"] { 
             width: 100%; background: var(--bg); border: 1px solid var(--border); 
             color: var(--blue); padding: 12px; border-radius: 6px; box-sizing: border-box; outline: none; border-left: 4px solid var(--blue);
         }
 
+        /* MODULE GRID */
         .module-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
-        @media (max-width: 600px) { .module-list { grid-template-columns: 1fr; } } /* Stack buttons on very small phones */
+        @media (max-width: 600px) { .module-list { grid-template-columns: 1fr; } }
 
         .module-btn {
             background: #161b22; border: 1px solid var(--border); color: var(--text);
@@ -82,20 +81,19 @@
             text-transform: uppercase; transition: 0.2s; text-align: left; font-weight: bold;
         }
         .module-btn:hover { border-color: var(--blue); background: #1c2128; color: var(--blue); }
-        .module-btn.new { border-color: var(--green); position: relative; }
+        
+        /* NEW MODULE HIGHLIGHTING */
+        .module-btn.new { border-color: var(--gold); }
         .module-btn.new::after { 
-            content: 'NEW'; 
-            position: absolute; 
-            top: 2px; 
-            right: 2px; 
-            background: var(--green); 
-            color: white; 
+            content: 'ADV'; 
+            float: right;
+            background: var(--gold); 
+            color: black; 
             font-size: 0.5rem; 
-            padding: 2px 4px; 
+            padding: 1px 4px; 
             border-radius: 3px; 
         }
 
-        /* INTEL CARDS */
         .intel-card { 
             background: rgba(22, 27, 34, 0.5); border: 1px solid var(--border); 
             border-radius: 6px; padding: 15px; margin-bottom: 12px;
@@ -110,92 +108,97 @@
             display: none; position: fixed; inset: 0; background: rgba(1,4,9,0.9);
             z-index: 1000; flex-direction: column; align-items: center; justify-content: center;
         }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
     </style>
 </head>
 <body>
 
-    <div id=\"loading-overlay\">
-        <div style=\"color: var(--blue); font-size: 1.2rem; letter-spacing: 4px; animation: pulse 1s infinite;\">SCANNING_TARGET...</div>
+    <div id="loading-overlay">
+        <div style="color: var(--blue); font-size: 1.2rem; letter-spacing: 4px; animation: pulse 1s infinite;">SCANNING_TARGET...</div>
     </div>
 
-    <div class=\"app-container\">
+    <div class="app-container">
         <header>
-            <div class=\"logo\">NEXUS_RECON_V3</div>
-            <div class=\"operator-badge\">OPERATOR: {{ session['user'].upper() }}</div>
-            <a href=\"/login\" style=\"color: var(--red); font-size: 0.7rem; text-decoration: none; border: 1px solid var(--red); padding: 5px 10px; border-radius: 4px;\">[ LOGOUT ]</a>
+            <div class="logo">NEXUS_RECON_V3</div>
+            <div class="operator-badge">OPERATOR: {{ session['user'].upper() }}</div>
+            <a href="/login" style="color: var(--red); font-size: 0.7rem; text-decoration: none; border: 1px solid var(--red); padding: 5px 10px; border-radius: 4px;">[ LOGOUT ]</a>
         </header>
 
-        <aside class=\"sidebar\">
-            <form id=\"recon-form\" method=\"POST\" enctype=\"multipart/form-data\">
-                <label style=\"font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;\">TARGET_INPUT</label>
-                <input type=\"text\" id=\"target-box\" name=\"target\" placeholder=\"USER/IP/DOMAIN\" required>
+        <aside class="sidebar">
+            <form id="recon-form" method="POST" enctype="multipart/form-data">
+                <label style="font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;">TARGET_IDENTIFIER</label>
+                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN" required value="{{ target_name if target_name }}">
                 
-                <div style=\"margin-top: 10px; display: flex; justify-content: space-between;\">
-                   <label style=\"cursor: pointer; color: var(--gold); font-size: 0.6rem;\">[ ATTACH ]<input type=\"file\" name=\"metadata_file\" style=\"display:none;\"></label>
-                   <button type=\"button\" onclick=\"document.getElementById('target-box').value=''\" style=\"background:none; border:none; color:var(--red); font-size:0.6rem; cursor:pointer;\">[ CLEAR ]</button>
+                <div style="margin-top: 10px; display: flex; justify-content: space-between;">
+                   <label style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">[ ATTACH_FILE ]<input type="file" name="metadata_file" style="display:none;"></label>
+                   <button type="button" onclick="document.getElementById('target-box').value=''" style="background:none; border:none; color:var(--red); font-size:0.6rem; cursor:pointer;">[ CLEAR_BUFFER ]</button>
                 </div>
 
-                <div class=\"module-list\">
-                    <button type=\"submit\" name=\"module\" value=\"username\" class=\"module-btn\">Username</button>
-                    <button type=\"submit\" name=\"module\" value=\"email\" class=\"module-btn\">Email</button>
-                    <button type=\"submit\" name=\"module\" value=\"ip\" class=\"module-btn\">Network</button>
-                    <button type=\"submit\" name=\"module\" value=\"phone\" class=\"module-btn\">Phone</button>
-                    <button type=\"submit\" name=\"module\" value=\"whois\" class=\"module-btn\">WHOIS</button>
-                    <button type=\"submit\" name=\"module\" value=\"dns\" class=\"module-btn\">DNS</button>
-                    <button type=\"submit\" name=\"module\" value=\"dork\" class=\"module-btn\">Dorks</button>
-                    <button type=\"submit\" name=\"module\" value=\"metadata\" class=\"module-btn\">Forensics</button>
-                    <button type=\"submit\" name=\"module\" value=\"ssl\" class=\"module-btn new\">SSL/TLS</button>
-                    <button type=\"submit\" name=\"module\" value=\"headers\" class=\"module-btn new\">Headers</button>
-                    <button type=\"submit\" name=\"module\" value=\"subdomain\" class=\"module-btn new\">Subdomains</button>
-                    <button type=\"submit\" name=\"module\" value=\"shodan\" class=\"module-btn new\">Shodan</button>
+                <div class="module-list">
+                    <button type="submit" name="module" value="username" class="module-btn">Username</button>
+                    <button type="submit" name="module" value="email" class="module-btn">Email</button>
+                    <button type="submit" name="module" value="ip" class="module-btn">Network</button>
+                    <button type="submit" name="module" value="phone" class="module-btn">Phone</button>
+                    <button type="submit" name="module" value="whois" class="module-btn">WHOIS</button>
+                    <button type="submit" name="module" value="dns" class="module-btn">DNS</button>
+                    <button type="submit" name="module" value="dork" class="module-btn">Dorks</button>
+                    <button type="submit" name="module" value="metadata" class="module-btn">Metadata</button>
+                    
+                    <button type="submit" name="module" value="ssl" class="module-btn new">SSL/TLS</button>
+                    <button type="submit" name="module" value="headers" class="module-btn new">Headers</button>
+                    <button type="submit" name="module" value="subdomain" class="module-btn new">Subdomains</button>
+                    <button type="submit" name="module" value="shodan" class="module-btn new">Shodan</button>
                 </div>
             </form>
 
-            <div style=\"margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;\">
-                <label style=\"font-size: 0.65rem; color: var(--blue);\">RECENT_OPERATIONS</label>
+            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <label style="font-size: 0.65rem; color: var(--blue);">OPERATION_LOGS</label>
                 {% if history %}
                     {% for scan in history %}
-                        <div style=\"font-size: 0.65rem; padding: 8px 0; border-bottom: 1px solid #161b22; display: flex; justify-content: space-between;\">
-                            <span>{{ scan.target[:15] }}</span>
-                            <span style=\"color: var(--green);\">{{ scan.module.upper() }}</span>
+                        <div style="font-size: 0.65rem; padding: 8px 0; border-bottom: 1px solid #161b22; display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">{{ scan.target[:15] }}</span>
+                            <span style="color: var(--green);">{{ scan.module.upper() }}</span>
                         </div>
                     {% endfor %}
                 {% endif %}
             </div>
         </aside>
 
-        <main class=\"main-content\">
+        <main class="main-content">
             {% if result %}
-                <div style=\"margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;\">
-                    <div style=\"font-size: 1.2rem; font-weight: bold; color: var(--blue);\">REPORT: {{ target_name }}</div>
-                    <div style=\"display: flex; gap: 8px;\">
-                        <a href=\"/export/json\" class=\"action-link\">JSON</a>
-                        <a href=\"/export/pdf\" class=\"action-link\" style=\"border-color: var(--green); color: var(--green);\">PDF</a>
+                <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--blue);">REPORT: {{ target_name }}</div>
+                    <div style="display: flex; gap: 8px;">
+                        <a href="/export/json" class="action-link" style="border-color: var(--gold); color: var(--gold);">JSON</a>
+                        <a href="/export/pdf" class="action-link" style="border-color: var(--green); color: var(--green);">EXPORT PDF</a>
                     </div>
                 </div>
 
-                {% for item in result %}
-                <div class=\"intel-card\">
-                    <div style=\"font-size: 0.6rem; color: var(--blue); text-transform: uppercase;\">{{ item.label }}</div>
-                    <div style=\"font-size: 0.9rem; color: #fff; word-break: break-all; margin-top: 5px;\">{{ item.data }}</div>
-                    {% if item.url %}
-                        <a href=\"{{ item.url }}\" target=\"_blank\" class=\"action-link\" style=\"display: inline-block; margin-top: 10px;\">VIEW SOURCE</a>
-                    {% endif %}
+                <div class="intel-grid">
+                    {% for item in result %}
+                    <div class="intel-card">
+                        <div style="font-size: 0.6rem; color: var(--blue); text-transform: uppercase; letter-spacing: 1px;">{{ item.label }}</div>
+                        <div style="font-size: 0.9rem; color: #fff; word-break: break-all; margin-top: 5px; font-family: 'Courier New', monospace;">{{ item.data }}</div>
+                        {% if item.url %}
+                            <a href="{{ item.url }}" target="_blank" class="action-link" style="display: inline-block; margin-top: 10px; font-size: 0.6rem;">OPEN SOURCE →</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             {% else %}
-                <div style=\"height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.2;\">
-                    <div style=\"font-size: 4rem;\">📡</div>
-                    <div style=\"margin-top: 10px; letter-spacing: 5px;\">AWAITING_DATA</div>
+                <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.2;">
+                    <div style="font-size: 4rem;">📡</div>
+                    <div style="margin-top: 10px; letter-spacing: 5px; font-weight: bold;">AWAITING_DATA_STREAM</div>
                 </div>
             {% endif %}
         </main>
 
-        <aside class=\"feed-sidebar\">
-            <div style=\"border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; color: var(--blue);\">SYSTEM_LOG</div>
-            <div id=\"log-stream\">
-                <p>> Kernel v3.01.2 Loaded</p>
-                <p>> System Ready...</p>
+        <aside class="feed-sidebar">
+            <div style="border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; color: var(--blue); font-size: 0.7rem;">SYSTEM_LIVE_FEED</div>
+            <div id="log-stream" style="font-family: 'Courier New', monospace; line-height: 1.5;">
+                <p>> Nexus Recon Kernel v3.01.2</p>
+                <p>> Uplink: Secure</p>
+                <p>> Ready for input...</p>
             </div>
         </aside>
     </div>
@@ -204,16 +207,18 @@
         document.getElementById('recon-form').onsubmit = function() {
             document.getElementById('loading-overlay').style.display = 'flex';
         };
+
         const stream = document.getElementById('log-stream');
         setInterval(() => {
-            const logs = [\"> Scanning...\", \"> Checking API...\", \"> Pinging...\", \"> Data encrypted...\", \"> Fetching...\"];
+            const logs = ["> Scanning packets...", "> Resolving DNS...", "> Pinging target...", "> Metadata extracted.", "> Bypassing firewall...", "> API Handshake...", "> Analyzing headers..."];
             const p = document.createElement('p');
             p.textContent = logs[Math.floor(Math.random() * logs.length)];
-            p.style.opacity = \"0.5\";
+            p.style.opacity = "0.5";
+            p.style.fontSize = "0.65rem";
             stream.appendChild(p);
-            if(stream.children.length > 10) stream.removeChild(stream.firstChild);
+            if(stream.children.length > 15) stream.removeChild(stream.firstChild);
             stream.scrollTop = stream.scrollHeight;
-        }, 4000);
+        }, 3000);
     </script>
 </body>
 </html>
