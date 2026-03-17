@@ -108,9 +108,42 @@ def osint_phone(n):
 
 def osint_whois(domain):
     try:
-        w = whois.whois(domain)
-        return [{"label": k.upper(), "data": str(v)} for k, v in w.items() if v]
-    except: return [{"label": "Error", "data": "WHOIS Failed"}]
+        # Clean the input: remove http, https, www, and paths
+        clean_domain = domain.replace("https://", "").replace("http://", "").replace("www.", "").split('/')[0]
+        
+        # Perform the lookup
+        w = whois.whois(clean_domain)
+        
+        results = []
+        # These are the standard fields returned by the whois library
+        fields_to_extract = {
+            'domain_name': 'Domain Name',
+            'registrar': 'Registrar',
+            'whois_server': 'WHOIS Server',
+            'creation_date': 'Creation Date',
+            'expiration_date': 'Expiration Date',
+            'emails': 'Contact Emails',
+            'org': 'Organization'
+        }
+
+        for key, label in fields_to_extract.items():
+            val = w.get(key)
+            if val:
+                # If the value is a list (common for dates/emails), take the first one or join them
+                if isinstance(val, list):
+                    val = val[0] if key in ['creation_date', 'expiration_date'] else ", ".join(str(v) for v in val)
+                
+                results.append({"label": label, "data": str(val)})
+
+        if not results:
+            return [{"label": "WHOIS", "data": "Lookup successful but returned no public data (Privacy Shield active)."}]
+            
+        return results
+
+    except Exception as e:
+        # Log the error for debugging
+        print(f"WHOIS Error: {e}")
+        return [{"label": "Error", "data": "Connection Refused or Domain Not Found"}]
 
 def osint_dns(domain):
     results = []
