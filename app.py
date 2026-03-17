@@ -444,39 +444,49 @@ def dashboard():
     if request.method == 'POST':
         module = request.form.get('module')
         target_name = request.form.get('target', '').strip()
-        if module == "username":
-            result = osint_username(target_name)
-        elif module == "email":
-            result = osint_email(target_name)
-        elif module == "ip":
-            result = osint_ip(target_name)
-        elif module == "phone":
-            result = osint_phone(target_name)
-        elif module == "whois":
-            result = osint_whois(target_name)
-        elif module == "dns":
-            result = osint_dns(target_name)
-        elif module == "dork":
-            result = osint_dork(target_name)
-        elif module == "ssl":
-            result = osint_ssl(target_name)
-        elif module == "headers":
-            result = osint_headers(target_name)
-        elif module == "subdomain":
-            result = osint_subdomain(target_name)
-        elif module == "shodan":
-            result = osint_shodan(target_name)
-        elif module == "metadata":
+        
+        # Handle metadata upload separately - no target required
+        if module == "metadata":
             file = request.files.get('metadata_file')
-            if file:
+            if file and file.filename:
                 target_name = secure_filename(file.filename)
                 path = os.path.join(app.config['UPLOAD_FOLDER'], target_name)
                 file.save(path)
                 result = extract_meta(path)
-        db.session.add(ScanLog(user=session['user'], target=target_name, module=module))
-        db.session.commit()
-        session['last_res'] = result
-        session['last_target'] = target_name
+                db.session.add(ScanLog(user=session['user'], target=target_name, module=module))
+                db.session.commit()
+                session['last_res'] = result
+                session['last_target'] = target_name
+        # Other modules require target
+        elif target_name:
+            if module == "username":
+                result = osint_username(target_name)
+            elif module == "email":
+                result = osint_email(target_name)
+            elif module == "ip":
+                result = osint_ip(target_name)
+            elif module == "phone":
+                result = osint_phone(target_name)
+            elif module == "whois":
+                result = osint_whois(target_name)
+            elif module == "dns":
+                result = osint_dns(target_name)
+            elif module == "dork":
+                result = osint_dork(target_name)
+            elif module == "ssl":
+                result = osint_ssl(target_name)
+            elif module == "headers":
+                result = osint_headers(target_name)
+            elif module == "subdomain":
+                result = osint_subdomain(target_name)
+            elif module == "shodan":
+                result = osint_shodan(target_name)
+            
+            db.session.add(ScanLog(user=session['user'], target=target_name, module=module))
+            db.session.commit()
+            session['last_res'] = result
+            session['last_target'] = target_name
+        
         history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
     return render_template('dashboard.html', result=result, target_name=target_name, history=history)
 
