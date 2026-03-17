@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NexusRecon | Intelligence Workstation</title>
@@ -105,6 +106,17 @@
             display: none; position: absolute; inset: 0; background: rgba(1,4,9,0.95);
             z-index: 100; flex-direction: column; align-items: center; justify-content: center;
         }
+        @media (max-width: 768px) {
+    .container, .main-layout { 
+        display: flex;
+        flex-direction: column; 
+    }
+    .sidebar, .middle-panel {
+        width: 100% !important;
+        margin: 0 !important;
+        position: relative !important;
+    }
+}
     </style>
 </head>
 <body>
