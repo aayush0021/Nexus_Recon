@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>NexusRecon | Intelligence Workstation</title>
     <style>
         :root {
@@ -19,26 +18,24 @@
             --sidebar-width: 380px;
         }
 
+        /* RESET & BASE */
         body { 
             font-family: 'Consolas', 'Monaco', monospace; 
             background: var(--bg); color: var(--text); 
-            margin: 0; height: 100vh; overflow: hidden;
+            margin: 0; min-height: 100vh;
             display: flex; flex-direction: column;
         }
 
-        /* --- THE ULTIMATE ANTI-YELLOW AUTOFILL FIX --- */
-        input:-webkit-autofill,
-        input:-webkit-autofill:hover, 
-        input:-webkit-autofill:focus, 
-        input:-webkit-autofill:active {
+        /* --- AUTOFILL FIX --- */
+        input:-webkit-autofill {
             -webkit-text-fill-color: var(--blue) !important;
             -webkit-box-shadow: 0 0 0px 1000px var(--bg) inset !important;
-            transition: background-color 5000s ease-in-out 0s;
         }
 
-        /* --- LAYOUT STRUCTURE --- */
+        /* --- RESPONSIVE LAYOUT STRUCTURE --- */
         .app-container { 
             display: grid; 
+            /* PC View: Sidebar | Main | Feed */
             grid-template-columns: var(--sidebar-width) 1fr 300px; 
             grid-template-rows: 70px 1fr; 
             height: 100vh; gap: 12px; padding: 12px; box-sizing: border-box; 
@@ -49,176 +46,140 @@
             border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; 
         }
 
-        .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 25px; display: flex; flex-direction: column; overflow-y: auto; }
-        
-        .main-content { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 25px; overflow-y: auto; position: relative; }
-        
-        .feed-sidebar { background: #07090d; border: 1px solid var(--border); border-radius: 8px; padding: 20px; font-size: 0.75rem; color: var(--green); overflow: hidden; }
+        .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; overflow-y: auto; }
+        .main-content { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; overflow-y: auto; position: relative; min-height: 400px; }
+        .feed-sidebar { background: #07090d; border: 1px solid var(--border); border-radius: 8px; padding: 20px; font-size: 0.75rem; color: var(--green); overflow-y: auto; }
+
+        /* --- MOBILE RESPONSIVE OVERRIDE --- */
+        @media (max-width: 1100px) {
+            .app-container {
+                display: flex;
+                flex-direction: column;
+                height: auto; /* Allow scrolling on mobile */
+                overflow-y: visible;
+            }
+            body { overflow: auto; } /* Enable scrolling */
+            header { height: auto; padding: 15px; flex-direction: column; gap: 10px; text-align: center; }
+            .sidebar, .main-content, .feed-sidebar { width: 100% !important; height: auto; margin-bottom: 10px; }
+            .logo { font-size: 1.1rem; }
+        }
 
         /* --- UI COMPONENTS --- */
-        .logo { font-size: 1.4rem; font-weight: 900; color: var(--blue); letter-spacing: 5px; text-shadow: 0 0 10px rgba(88, 166, 255, 0.4); }
+        .logo { font-size: 1.4rem; font-weight: 900; color: var(--blue); letter-spacing: 5px; }
+        .operator-badge { background: rgba(35, 134, 54, 0.1); border: 1px solid var(--green); padding: 8px 12px; border-radius: 4px; color: var(--green); font-size: 0.7rem; }
         
-        .operator-badge {
-            background: rgba(35, 134, 54, 0.1); border: 1px solid var(--green);
-            padding: 8px 18px; border-radius: 4px; color: var(--green);
-            font-size: 0.8rem; display: flex; align-items: center; gap: 10px;
-        }
-        .status-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
-
         input[type="text"] { 
             width: 100%; background: var(--bg); border: 1px solid var(--border); 
-            color: var(--blue); padding: 16px; border-radius: 6px; box-sizing: border-box; 
-            outline: none; font-size: 1rem; border-left: 4px solid var(--blue);
+            color: var(--blue); padding: 12px; border-radius: 6px; box-sizing: border-box; outline: none; border-left: 4px solid var(--blue);
         }
 
-        /* SIDEBAR MODULE BUTTONS */
-        .module-list { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .module-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+        @media (max-width: 600px) { .module-list { grid-template-columns: 1fr; } } /* Stack buttons on very small phones */
+
         .module-btn {
             background: #161b22; border: 1px solid var(--border); color: var(--text);
-            padding: 16px 20px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
-            text-transform: uppercase; transition: all 0.2s ease; text-align: left;
-            display: flex; justify-content: space-between; align-items: center; font-weight: bold;
+            padding: 12px; border-radius: 6px; cursor: pointer; font-size: 0.7rem;
+            text-transform: uppercase; transition: 0.2s; text-align: left; font-weight: bold;
         }
-        .module-btn::after { content: '→'; opacity: 0.2; }
-        .module-btn:hover { border-color: var(--blue); background: #1c2128; padding-left: 28px; color: var(--blue); }
-        .module-btn:hover::after { opacity: 1; }
+        .module-btn:hover { border-color: var(--blue); background: #1c2128; color: var(--blue); }
 
-        /* INTEL CARDS (MIDDLE PANEL) */
+        /* INTEL CARDS */
         .intel-card { 
             background: rgba(22, 27, 34, 0.5); border: 1px solid var(--border); 
-            border-radius: 6px; padding: 18px; display: flex; justify-content: space-between; 
-            align-items: center; margin-bottom: 12px; transition: 0.3s;
+            border-radius: 6px; padding: 15px; margin-bottom: 12px;
         }
-        .intel-card:hover { border-color: var(--blue); transform: translateX(5px); box-shadow: 0 0 15px rgba(88, 166, 255, 0.1); }
 
         .action-link { 
-            text-decoration: none; padding: 6px 14px; border: 1px solid var(--blue); 
-            color: var(--blue); border-radius: 4px; font-size: 0.75rem; font-weight: bold; 
+            text-decoration: none; padding: 6px 12px; border: 1px solid var(--blue); 
+            color: var(--blue); border-radius: 4px; font-size: 0.65rem; font-weight: bold; 
         }
-        .action-link:hover { background: var(--blue); color: white; }
-
-        /* HISTORY SECTION */
-        .history-section { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
-        .history-item { font-size: 0.75rem; padding: 10px 0; border-bottom: 1px solid #1c2128; display: flex; justify-content: space-between; }
 
         #loading-overlay {
-            display: none; position: absolute; inset: 0; background: rgba(1,4,9,0.95);
-            z-index: 100; flex-direction: column; align-items: center; justify-content: center;
+            display: none; position: fixed; inset: 0; background: rgba(1,4,9,0.9);
+            z-index: 1000; flex-direction: column; align-items: center; justify-content: center;
         }
-        @media (max-width: 768px) {
-    .container, .main-layout { 
-        display: flex;
-        flex-direction: column; 
-    }
-    .sidebar, .middle-panel {
-        width: 100% !important;
-        margin: 0 !important;
-        position: relative !important;
-    }
-}
     </style>
 </head>
 <body>
 
+    <div id="loading-overlay">
+        <div style="color: var(--blue); font-size: 1.2rem; letter-spacing: 4px; animation: pulse 1s infinite;">SCANNING_TARGET...</div>
+    </div>
+
     <div class="app-container">
         <header>
             <div class="logo">NEXUS_RECON_V3</div>
-            <div class="operator-badge">
-                <div class="status-dot"></div>
-                OPERATOR: {{ session['user'].upper() }} // ALPHA_MODE
-            </div>
-            <a href="/login" style="color: var(--red); font-size: 0.75rem; text-decoration: none; border: 1px solid var(--red); padding: 8px 15px; border-radius: 4px; font-weight: bold;">[ TERMINATE ]</a>
+            <div class="operator-badge">OPERATOR: {{ session['user'].upper() }}</div>
+            <a href="/login" style="color: var(--red); font-size: 0.7rem; text-decoration: none; border: 1px solid var(--red); padding: 5px 10px; border-radius: 4px;">[ LOGOUT ]</a>
         </header>
 
         <aside class="sidebar">
-            <form id="recon-form" method="POST" enctype="multipart/form-data" autocomplete="off">
-                <div style="margin-bottom: 25px;">
-                    <label style="font-size: 0.7rem; color: var(--blue); margin-bottom: 8px; display: block;">TARGET_IDENTIFIER</label>
-                    <input type="text" id="target-box" name="target" placeholder="USER / IP / DOMAIN" required autocomplete="new-password">
-                    <div style="display: flex; justify-content: space-between; margin-top: 10px;">
-                        <button type="button" onclick="document.getElementById('target-box').value=''" style="background:none; border:none; color: var(--red); cursor:pointer; font-size: 0.65rem;">[ RESET_BUFFER ]</button>
-                        <label style="cursor: pointer; color: var(--gold); font-size: 0.65rem;">[ ATTACH_FILE ]<input type="file" name="metadata_file" style="display:none;"></label>
-                    </div>
+            <form id="recon-form" method="POST" enctype="multipart/form-data">
+                <label style="font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;">TARGET_INPUT</label>
+                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN" required>
+                
+                <div style="margin-top: 10px; display: flex; justify-content: space-between;">
+                   <label style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">[ ATTACH ]<input type="file" name="metadata_file" style="display:none;"></label>
+                   <button type="button" onclick="document.getElementById('target-box').value=''" style="background:none; border:none; color:var(--red); font-size:0.6rem;">[ CLEAR ]</button>
                 </div>
 
-                <label style="font-size: 0.7rem; color: var(--blue); margin-bottom: 8px; display: block;">COMMAND_MODULES</label>
                 <div class="module-list">
-                    <button type="submit" name="module" value="username" class="module-btn">Username Recon</button>
-                    <button type="submit" name="module" value="email" class="module-btn">Email Intelligence</button>
-                    <button type="submit" name="module" value="ip" class="module-btn">Network / Shodan</button>
-                    <button type="submit" name="module" value="phone" class="module-btn" style="border-left: 4px solid var(--gold);">Cellular Trace</button>
-                    <button type="submit" name="module" value="whois" class="module-btn">Advanced WHOIS</button>
-                    <button type="submit" name="module" value="dns" class="module-btn">Advanced DNS</button>
-                    <button type="submit" name="module" value="dork" class="module-btn">Advanced Dorks</button>
-                    <button type="submit" name="module" value="metadata" class="module-btn" style="border-left: 4px solid var(--green);">File Forensics</button>
+                    <button type="submit" name="module" value="username" class="module-btn">Username</button>
+                    <button type="submit" name="module" value="email" class="module-btn">Email</button>
+                    <button type="submit" name="module" value="ip" class="module-btn">Network</button>
+                    <button type="submit" name="module" value="phone" class="module-btn">Phone</button>
+                    <button type="submit" name="module" value="whois" class="module-btn">WHOIS</button>
+                    <button type="submit" name="module" value="dns" class="module-btn">DNS</button>
+                    <button type="submit" name="module" value="dork" class="module-btn">Dorks</button>
+                    <button type="submit" name="module" value="metadata" class="module-btn">Forensics</button>
                 </div>
             </form>
 
-            <div class="history-section">
-                <label style="font-size: 0.7rem; color: var(--blue); margin-bottom: 10px; display: block;">RECENT_OPERATIONS</label>
+            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <label style="font-size: 0.65rem; color: var(--blue);">RECENT_OPERATIONS</label>
                 {% if history %}
                     {% for scan in history %}
-                    <div class="history-item">
-                        <div style="display: flex; flex-direction: column;">
-                            <span style="color: var(--text);">{{ scan.target[:18] }}..</span>
-                            <span style="font-size: 0.6rem; color: var(--text-muted);">{{ scan.module.upper() }}</span>
+                        <div style="font-size: 0.65rem; padding: 8px 0; border-bottom: 1px solid #161b22; display: flex; justify-content: space-between;">
+                            <span>{{ scan.target[:15] }}</span>
+                            <span style="color: var(--green);">{{ scan.module.upper() }}</span>
                         </div>
-                        <span style="color: var(--green); font-size: 0.6rem;">OK</span>
-                    </div>
                     {% endfor %}
-                {% else %}
-                    <div style="color: #444; font-size: 0.65rem; text-align: center; padding: 10px;">EMPTY_LOGS</div>
                 {% endif %}
             </div>
         </aside>
 
         <main class="main-content">
-            <div id="loading-overlay">
-                <div style="color: var(--blue); font-size: 1.2rem; letter-spacing: 4px;">INITIALIZING_SCAN...</div>
-            </div>
-
             {% if result %}
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
-                <div>
-                    <div style="font-size: 0.65rem; color: var(--blue); letter-spacing: 2px;">SESSION_REPORT</div>
-                    <div style="font-size: 1.4rem; font-weight: bold; color: var(--text);">{{ target_name }}</div>
+                <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--blue);">REPORT: {{ target_name }}</div>
+                    <div style="display: flex; gap: 8px;">
+                        <a href="/export/json" class="action-link">JSON</a>
+                        <a href="/export/pdf" class="action-link" style="border-color: var(--green); color: var(--green);">PDF</a>
+                    </div>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <a href="/export/json" class="action-link" style="border-color: var(--gold); color: var(--gold);">JSON</a>
-                    <a href="/export/pdf" class="action-link" style="border-color: var(--green); color: var(--green);">GENERATE PDF</a>
-                </div>
-            </div>
 
-            <div class="intel-grid">
                 {% for item in result %}
                 <div class="intel-card">
-                    <div style="flex: 1;">
-                        <div style="font-size: 0.65rem; color: var(--blue); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 1px;">{{ item.label }}</div>
-                        <div style="font-family: 'Courier New', monospace; font-size: 0.95rem; color: #fff; word-break: break-all;">{{ item.data }}</div>
-                    </div>
+                    <div style="font-size: 0.6rem; color: var(--blue); text-transform: uppercase;">{{ item.label }}</div>
+                    <div style="font-size: 0.9rem; color: #fff; word-break: break-all; margin-top: 5px;">{{ item.data }}</div>
                     {% if item.url %}
-                    <div style="margin-left: 20px;">
-                        <a href="{{ item.url }}" target="_blank" class="action-link" style="font-size: 0.65rem;">SOURCE →</a>
-                    </div>
+                        <a href="{{ item.url }}" target="_blank" class="action-link" style="display: inline-block; margin-top: 10px;">VIEW SOURCE</a>
                     {% endif %}
                 </div>
                 {% endfor %}
-            </div>
             {% else %}
-            <div style="height: 100%; display: flex; align-items: center; justify-content: center; opacity: 0.15; flex-direction: column;">
-                <div style="font-size: 6rem;">⚔</div>
-                <div style="letter-spacing: 8px; font-size: 0.8rem; margin-top: 15px;">AWAITING_COMMAND</div>
-            </div>
+                <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.2;">
+                    <div style="font-size: 4rem;">📡</div>
+                    <div style="margin-top: 10px; letter-spacing: 5px;">AWAITING_DATA</div>
+                </div>
             {% endif %}
         </main>
 
         <aside class="feed-sidebar">
-            <div style="font-size: 0.7rem; color: var(--blue); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 5px;">LIVE_SYSTEM_STREAM</div>
-            <div id="log-stream" style="line-height: 1.8;">
-                <p>> Nexus Recon kernel v3.01.2</p>
-                <p>> Environment: Secure/Alpha</p>
-                <p>> Connection: Encrypted</p>
+            <div style="border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; color: var(--blue);">SYSTEM_LOG</div>
+            <div id="log-stream">
+                <p>> Kernel v3.01.2 Loaded</p>
+                <p>> System Ready...</p>
             </div>
         </aside>
     </div>
@@ -227,17 +188,16 @@
         document.getElementById('recon-form').onsubmit = function() {
             document.getElementById('loading-overlay').style.display = 'flex';
         };
-
         const stream = document.getElementById('log-stream');
         setInterval(() => {
-            const logs = ["> Scanning endpoints...", "> Checking MX records...", "> Pinging target server...", "> Extracting metadata...", "> Querying database..."];
+            const logs = ["> Scanning...", "> Checking API...", "> Pinging...", "> Data encrypted...", "> Fetching..."];
             const p = document.createElement('p');
             p.textContent = logs[Math.floor(Math.random() * logs.length)];
             p.style.opacity = "0.5";
             stream.appendChild(p);
-            if(stream.children.length > 20) stream.removeChild(stream.firstChild);
+            if(stream.children.length > 10) stream.removeChild(stream.firstChild);
             stream.scrollTop = stream.scrollHeight;
-        }, 3500);
+        }, 4000);
     </script>
 </body>
 </html>
