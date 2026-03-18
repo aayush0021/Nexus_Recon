@@ -140,7 +140,7 @@
         <aside class="sidebar">
             <form id="recon-form" method="POST" enctype="multipart/form-data">
                 <label style="font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;">TARGET_IDENTIFIER</label>
-                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN (Optional for file upload)" value="{{ target_name if target_name }}">
+                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN (Optional for file upload)" value="{{ target_name if target_name }}" autocomplete="off">
                 
                 <div style="margin-top: 10px; display: flex; justify-content: space-between;">
                    <label id="file-upload-label" style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">
