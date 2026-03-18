@@ -27,15 +27,13 @@ from urllib.parse import urlparse
 
 app = Flask(__name__)
 
-# FIX 1: SECRET_KEY — no hardcoded fallback.
-# Set SECRET_KEY in Render → Environment Variables.
-# Generate a good one with: python -c "import secrets; print(secrets.token_hex(32))"
+# SECRET_KEY — set this in Render → Environment Variables
+# Generate one at: randomkeygen.com (use 256-bit WEP Key)
 _secret = os.environ.get("SECRET_KEY")
 if not _secret:
     raise RuntimeError(
         "SECRET_KEY environment variable is not set. "
-        "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\" "
-        "and add it to your Render environment variables."
+        "Add it in Render → Environment Variables."
     )
 app.secret_key = _secret
 
@@ -99,15 +97,19 @@ def get_hibp_api_key():
 
 def get_whoisxml_api_key():
     # Render env var: WHOISXML_API_KEY
-    # FIX 2: was hardcoded "at_00000000000000000000000000000"
     # Get a free key at: https://whoisxmlapi.com/ (500 free lookups/month)
     return os.environ.get('WHOISXML_API_KEY', '')
 
 def get_invite_code():
-    # Render env var: INVITE_CODE
-    # FIX 3: registration gate — set any secret string here.
-    # Anyone registering must enter this code. Leave empty to disable gating.
+    # Render env var: INVITE_CODE (optional)
+    # Set any secret word — users must enter it to register
+    # Leave empty to allow open registration
     return os.environ.get('INVITE_CODE', '')
+
+def get_admin_username():
+    # Render env var: ADMIN_USERNAME
+    # Set this to your username to get admin access
+    return os.environ.get('ADMIN_USERNAME', '').strip()
 
 
 # ============================================================
@@ -123,18 +125,11 @@ def clean_domain(domain):
     return domain
 
 def save_to_db(module, target):
-    """Log a scan to the database."""
     db.session.add(ScanLog(user=session['user'], target=target, module=module))
     db.session.commit()
 
 def store_result(result, target):
-    """
-    Store result in DB instead of session cookie to avoid 4 KB cookie limit.
-    We keep a lightweight reference in the session (last scan id).
-    """
     session['last_target'] = target
-    # For export we store the result in the session still —
-    # but truncate each item's data to prevent overflowing the cookie.
     truncated = []
     for item in result:
         truncated.append({
@@ -143,6 +138,34 @@ def store_result(result, target):
             'url':   item.get('url', None),
         })
     session['last_res'] = truncated
+
+def is_admin_user(username):
+    """
+    Returns True if username matches ADMIN_USERNAME env var.
+    This is the only admin check — based purely on env var.
+    """
+    admin = get_admin_username()
+    if not admin:
+        return False
+    return username == admin
+
+def validate_password(password):
+    """
+    Returns list of error strings. Empty list = password valid.
+    Rules: min 6 chars, 1 uppercase, 1 number, 1 special char, no spaces.
+    """
+    errors = []
+    if len(password) < 6:
+        errors.append("Password must be at least 6 characters.")
+    if not re.search(r'[A-Z]', password):
+        errors.append("Password must contain at least one uppercase letter.")
+    if not re.search(r'[0-9]', password):
+        errors.append("Password must contain at least one number.")
+    if not re.search(r'[!@#$%^&*()\-_=+\[\]{};\':",.<>/?`~\\|]', password):
+        errors.append("Password must contain at least one special character.")
+    if re.search(r'\s', password):
+        errors.append("Password must not contain spaces.")
+    return errors
 
 
 # ============================================================
@@ -186,7 +209,6 @@ def osint_email(email):
     results = [
         {"label": "Structure", "data": "Valid Syntax" if "@" in email and "." in domain else "Invalid"}
     ]
-
     disposable = [
         'yopmail.com', 'tempmail.com', '10minutemail.com',
         'guerrillamail.com', 'mailinator.com', 'temp-mail.org',
@@ -194,7 +216,6 @@ def osint_email(email):
     ]
     results.append({"label": "Disposable Check", "data": "HIGH RISK" if domain in disposable else "SAFE"})
 
-    # FIX 4: HIBP now sends the API key header — without it the API returns 401
     hibp_key = get_hibp_api_key()
     if hibp_key:
         try:
@@ -239,9 +260,9 @@ def osint_ip(ip):
         ).json()
         if res.get('status') == 'success':
             ip_type = (
-                "Mobile"      if res.get('mobile')  else
-                "Proxy/VPN"   if res.get('proxy')   else
-                "Hosting/DC"  if res.get('hosting') else
+                "Mobile"     if res.get('mobile')  else
+                "Proxy/VPN"  if res.get('proxy')   else
+                "Hosting/DC" if res.get('hosting') else
                 "Residential"
             )
             results.extend([
@@ -276,8 +297,8 @@ def osint_phone(n):
             return [{"label": "Status", "data": "Invalid Number"}]
         number_type = phonenumbers.number_type(p)
         type_str = (
-            "Mobile"     if number_type == phonenumbers.PhoneNumberType.MOBILE       else
-            "Fixed Line" if number_type == phonenumbers.PhoneNumberType.FIXED_LINE   else
+            "Mobile"     if number_type == phonenumbers.PhoneNumberType.MOBILE     else
+            "Fixed Line" if number_type == phonenumbers.PhoneNumberType.FIXED_LINE else
             "Other"
         )
         return [
@@ -297,7 +318,6 @@ def osint_whois(domain):
     clean = clean_domain(domain)
     results = []
 
-    # Try 1: python-whois library
     try:
         w = whois.whois(clean)
         if w.domain_name:
@@ -330,7 +350,6 @@ def osint_whois(domain):
     except Exception as e:
         print(f"Python-whois failed: {e}")
 
-    # Try 2: system whois command
     try:
         result = subprocess.run(
             ['whois', clean],
@@ -363,7 +382,6 @@ def osint_whois(domain):
     except Exception as e:
         print(f"System whois failed: {e}")
 
-    # Try 3: WhoisXML API (FIX 2 — key from env var, not hardcoded)
     whoisxml_key = get_whoisxml_api_key()
     if whoisxml_key:
         try:
@@ -383,10 +401,7 @@ def osint_whois(domain):
                             return results
         except Exception as e:
             print(f"WhoisXML API failed: {e}")
-    else:
-        print("WHOISXML_API_KEY not set — skipping API fallback")
 
-    # All methods failed
     if not results:
         return [
             {"label": "WHOIS Status",    "data": "Unable to retrieve WHOIS data"},
@@ -426,13 +441,13 @@ def osint_dns(domain):
 def osint_dork(target):
     clean = clean_domain(target)
     return [
-        {"label": "Cloud Leaks",   "data": "AWS S3 Buckets",      "url": f"https://www.google.com/search?q=site:s3.amazonaws.com+%22{clean}%22"},
-        {"label": "Admin Panels",  "data": "Login Portals",        "url": f"https://www.google.com/search?q=site:{clean}+inurl:admin+OR+inurl:login"},
-        {"label": "Directories",   "data": "Open Directories",     "url": f"https://www.google.com/search?q=site:{clean}+intitle:index.of"},
-        {"label": "Files",         "data": "Exposed Documents",    "url": f"https://www.google.com/search?q=site:{clean}+ext:pdf+OR+ext:doc+OR+ext:xls"},
-        {"label": "Config Files",  "data": "Configuration Leaks",  "url": f"https://www.google.com/search?q=site:{clean}+ext:env+OR+ext:config+OR+ext:conf"},
-        {"label": "Subdomains",    "data": "Find Subdomains",      "url": f"https://www.google.com/search?q=site:*.{clean}"},
-        {"label": "GitHub",        "data": "Code Repositories",    "url": f"https://github.com/search?q={clean}&type=code"},
+        {"label": "Cloud Leaks",  "data": "AWS S3 Buckets",     "url": f"https://www.google.com/search?q=site:s3.amazonaws.com+%22{clean}%22"},
+        {"label": "Admin Panels", "data": "Login Portals",       "url": f"https://www.google.com/search?q=site:{clean}+inurl:admin+OR+inurl:login"},
+        {"label": "Directories",  "data": "Open Directories",    "url": f"https://www.google.com/search?q=site:{clean}+intitle:index.of"},
+        {"label": "Files",        "data": "Exposed Documents",   "url": f"https://www.google.com/search?q=site:{clean}+ext:pdf+OR+ext:doc+OR+ext:xls"},
+        {"label": "Config Files", "data": "Configuration Leaks", "url": f"https://www.google.com/search?q=site:{clean}+ext:env+OR+ext:config+OR+ext:conf"},
+        {"label": "Subdomains",   "data": "Find Subdomains",     "url": f"https://www.google.com/search?q=site:*.{clean}"},
+        {"label": "GitHub",       "data": "Code Repositories",   "url": f"https://github.com/search?q={clean}&type=code"},
     ]
 
 
@@ -543,13 +558,13 @@ def osint_shodan(ip):
         res = requests.get(f"https://api.shodan.io/shodan/host/{ip}?key={api_key}", timeout=10)
         if res.status_code == 200:
             data = res.json()
-            results.append({"label": "IP",             "data": data.get('ip_str', ip)})
-            results.append({"label": "Organization",   "data": data.get('org', 'Unknown')})
-            results.append({"label": "OS",             "data": data.get('os', 'Unknown')})
-            results.append({"label": "Open Ports",     "data": ", ".join(map(str, data.get('ports', [])))})
-            results.append({"label": "Hostnames",      "data": ", ".join(data.get('hostnames', ['None']))})
+            results.append({"label": "IP",              "data": data.get('ip_str', ip)})
+            results.append({"label": "Organization",    "data": data.get('org', 'Unknown')})
+            results.append({"label": "OS",              "data": data.get('os', 'Unknown')})
+            results.append({"label": "Open Ports",      "data": ", ".join(map(str, data.get('ports', [])))})
+            results.append({"label": "Hostnames",       "data": ", ".join(data.get('hostnames', ['None']))})
             vulns = data.get('vulns', [])
-            results.append({"label": "Vulnerabilities","data": f"{len(vulns)} CVEs Found" if vulns else "None Detected"})
+            results.append({"label": "Vulnerabilities", "data": f"{len(vulns)} CVEs Found" if vulns else "None Detected"})
             for service in data.get('data', [])[:3]:
                 port    = service.get('port', 'Unknown')
                 product = service.get('product', service.get('_shodan', {}).get('module', 'Unknown'))
@@ -584,7 +599,6 @@ def extract_meta(path):
     except Exception as e:
         results.append({"label": "Error", "data": f"Failed to process: {str(e)}"})
     finally:
-        # FIX 5: Clean up the uploaded file after extracting metadata
         try:
             if os.path.exists(path):
                 os.remove(path)
@@ -616,26 +630,6 @@ def login():
         else:
             error = "Invalid username or password."
     return render_template('login.html', error=error)
-
-
-def validate_password(password):
-    """
-    Returns a list of error strings.
-    Empty list means password is valid.
-    Rules: min 6 chars, 1 uppercase, 1 number, 1 special char, no spaces.
-    """
-    errors = []
-    if len(password) < 6:
-        errors.append("Password must be at least 6 characters.")
-    if not re.search(r'[A-Z]', password):
-        errors.append("Password must contain at least one uppercase letter.")
-    if not re.search(r'[0-9]', password):
-        errors.append("Password must contain at least one number.")
-    if not re.search(r'[!@#$%^&*()\-_=+\[\]{};\':",.<>/?`~\\|]', password):
-        errors.append("Password must contain at least one special character.")
-    if re.search(r'\s', password):
-        errors.append("Password must not contain spaces.")
-    return errors
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -690,18 +684,16 @@ def dashboard():
         module      = request.form.get('module', '')
         target_name = request.form.get('target', '').strip()
 
-        # Metadata upload — no text target needed
         if module == "metadata":
             file = request.files.get('metadata_file')
             if file and file.filename:
                 target_name = secure_filename(file.filename)
                 path = os.path.join(app.config['UPLOAD_FOLDER'], target_name)
                 file.save(path)
-                result = extract_meta(path)   # file deleted inside extract_meta
+                result = extract_meta(path)
                 save_to_db(module, target_name)
                 store_result(result, target_name)
 
-        # All other modules need a target string
         elif target_name:
             module_map = {
                 "username":  osint_username,
@@ -724,9 +716,7 @@ def dashboard():
 
         history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
 
-    # Pass is_admin flag so dashboard can show/hide admin button
-    current_user = User.query.filter_by(username=session['user']).first()
-    is_admin = current_user is not None and current_user.id == 1
+    is_admin = is_admin_user(session['user'])
     return render_template('dashboard.html', result=result, target_name=target_name, history=history, is_admin=is_admin)
 
 
@@ -754,12 +744,10 @@ def export(fmt):
             download_name=f"NexusRecon_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         )
 
-    # PDF export
     buffer = io.BytesIO()
     p      = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
 
-    # Header bar
     p.setFillColorRGB(0.03, 0.04, 0.05)
     p.rect(0, height - 100, width, 100, fill=1)
     p.setFillColorRGB(0.34, 0.65, 1)
@@ -805,32 +793,18 @@ def export(fmt):
 
 
 # ============================================================
-#  ADMIN ROUTE
-#  Only the first registered user (id=1) can access /admin
+#  ADMIN ROUTES
+#  Access controlled by ADMIN_USERNAME environment variable.
+#  Set ADMIN_USERNAME in Render → Environment Variables.
 # ============================================================
-
-def is_admin_user(username):
-    """
-    Check if user is admin.
-    Primary: user with id=1 (first registered account).
-    Fallback: ADMIN_USERNAME env var — set this in Render if you are not id=1.
-    """
-    admin_username = os.environ.get('ADMIN_USERNAME', '')
-    if admin_username and username == admin_username:
-        return True
-    user = User.query.filter_by(username=username).first()
-    return user is not None and user.id == 1
-
 
 @app.route('/admin')
 def admin():
     if 'user' not in session:
         return redirect(url_for('login'))
-
     if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
 
-    # All users with their scan counts
     users = db.session.query(
         User.id,
         User.username,
@@ -839,10 +813,7 @@ def admin():
      .group_by(User.id, User.username)\
      .order_by(User.id).all()
 
-    # All scan logs newest first
-    logs = ScanLog.query.order_by(ScanLog.id.desc()).limit(200).all()
-
-    # Stats
+    logs         = ScanLog.query.order_by(ScanLog.id.desc()).limit(200).all()
     total_users  = User.query.count()
     total_scans  = ScanLog.query.count()
     module_stats = db.session.query(
@@ -850,15 +821,13 @@ def admin():
         db.func.count(ScanLog.id).label('cnt')
     ).group_by(ScanLog.module).order_by(db.func.count(ScanLog.id).desc()).all()
 
-    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
-
     return render_template('admin.html',
         users=users,
         logs=logs,
         total_users=total_users,
         total_scans=total_scans,
         module_stats=module_stats,
-        admin_username=admin_username
+        admin_username=get_admin_username()
     )
 
 
@@ -868,41 +837,15 @@ def delete_user(user_id):
         return redirect(url_for('login'))
     if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
-    # Only protect the ADMIN_USERNAME account — anyone else can be deleted
-    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
     user_to_delete = User.query.get(user_id)
     if user_to_delete:
         # Never allow deleting the admin account
-        if user_to_delete.username == admin_username:
+        if is_admin_user(user_to_delete.username):
             return redirect(url_for('admin'))
         ScanLog.query.filter_by(user=user_to_delete.username).delete()
         db.session.delete(user_to_delete)
         db.session.commit()
     return redirect(url_for('admin'))
-
-
-@app.route('/admin/force_delete/<username>', methods=['GET'])
-def force_delete(username):
-    """
-    Emergency delete route — accessible only when logged in as ADMIN_USERNAME.
-    Used to delete accounts that cannot be removed via the normal admin panel.
-    Remove this route after use by deleting it from app.py.
-    """
-    if 'user' not in session:
-        return redirect(url_for('login'))
-    if not is_admin_user(session['user']):
-        return redirect(url_for('dashboard'))
-    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
-    # Never delete the admin account itself
-    if username == admin_username:
-        return "Cannot delete admin account.", 403
-    user_to_delete = User.query.filter_by(username=username).first()
-    if user_to_delete:
-        ScanLog.query.filter_by(user=username).delete()
-        db.session.delete(user_to_delete)
-        db.session.commit()
-        return f"User '{username}' deleted successfully. <a href='/admin'>Back to admin</a>"
-    return f"User '{username}' not found.", 404
 
 
 @app.route('/admin/clear_logs', methods=['POST'])
