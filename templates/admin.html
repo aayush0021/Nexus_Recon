@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusRecon | Admin Panel</title>
+    <style>
+        :root {
+            --bg: #010409;
+            --panel: #0d1117;
+            --border: #30363d;
+            --blue: #58a6ff;
+            --green: #238636;
+            --gold: #d29922;
+            --red: #da3633;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo { font-size: 1rem; font-weight: 900; color: var(--red); letter-spacing: 4px; }
+        .admin-badge { background: rgba(218,54,51,0.1); border: 1px solid var(--red); padding: 4px 10px; border-radius: 4px; color: var(--red); font-size: 0.62rem; }
+
+        .header-links { display: flex; gap: 10px; }
+        .nav-link {
+            color: var(--blue);
+            font-size: 0.65rem;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .nav-link:hover { border-color: var(--blue); }
+
+        /* LAYOUT */
+        .page { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+
+        /* STAT CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value { font-size: 2rem; font-weight: 900; color: var(--blue); }
+        .stat-label { font-size: 0.62rem; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* SECTION */
+        .section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .section-title { font-size: 0.72rem; color: var(--blue); text-transform: uppercase; letter-spacing: 2px; font-weight: bold; }
+
+        /* TABLE */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .data-table th {
+            text-align: left;
+            padding: 10px 16px;
+            color: var(--text-muted);
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            font-weight: normal;
+        }
+        .data-table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #161b22;
+            color: var(--text);
+            word-break: break-all;
+        }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+        /* MODULE STATS */
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px;
+            padding: 16px;
+        }
+
+        .module-stat {
+            background: #161b22;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .module-name { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .module-count { font-size: 1.4rem; font-weight: 900; color: var(--gold); margin-top: 4px; }
+
+        /* BADGES */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.58rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-green { background: rgba(35,134,54,0.15); color: var(--green); border: 1px solid rgba(35,134,54,0.3); }
+        .badge-blue  { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+        .badge-gold  { background: rgba(210,153,34,0.1); color: var(--gold); border: 1px solid rgba(210,153,34,0.2); }
+
+        /* BUTTONS */
+        .btn-danger {
+            background: rgba(218,54,51,0.1);
+            border: 1px solid var(--red);
+            color: var(--red);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        .btn-danger:hover { background: rgba(218,54,51,0.2); }
+
+        .btn-warning {
+            background: rgba(210,153,34,0.1);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        .btn-warning:hover { background: rgba(210,153,34,0.2); }
+
+        /* SEARCH */
+        .search-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--blue);
+            color: var(--blue);
+            padding: 7px 12px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.72rem;
+            outline: none;
+            width: 220px;
+        }
+
+        /* MOBILE */
+        @media (max-width: 600px) {
+            .data-table th:nth-child(3),
+            .data-table td:nth-child(3) { display: none; }
+            .search-box { width: 140px; }
+        }
+
+        /* EMPTY */
+        .empty-row td { text-align: center; color: var(--text-muted); padding: 30px; font-size: 0.72rem; }
+
+        /* SCROLLABLE TABLE */
+        .table-wrap { overflow-x: auto; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">NEXUS_ADMIN</div>
+    <div class="admin-badge">ADMIN PANEL</div>
+    <div class="header-links">
+        <a href="/dashboard" class="nav-link">[ DASHBOARD ]</a>
+        <a href="/logout" class="nav-link" style="border-color: var(--red); color: var(--red);">[ LOGOUT ]</a>
+    </div>
+</header>
+
+<div class="page">
+
+    <!-- STAT CARDS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_users }}</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--green);">{{ total_scans }}</div>
+            <div class="stat-label">Total Scans</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--gold);">{{ module_stats|length }}</div>
+            <div class="stat-label">Modules Used</div>
+        </div>
+    </div>
+
+    <!-- MODULE USAGE STATS -->
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">Module Usage</div>
+        </div>
+        <div class="module-grid">
+            {% for stat in module_stats %}
+            <div class="module-stat">
+                <div class="module-name">{{ stat.module }}</div>
+                <div class="module-count">{{ stat.cnt }}</div>
+            </div>
+            {% else %}
+            <div style="padding: 16px; color: var(--text-muted); font-size: 0.72rem;">No scans yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- USERS TABLE -->
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">Registered Users</div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Total Scans</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td style="color: var(--text-muted);">{{ u.id }}</td>
+                        <td>
+                            <span style="color: {% if u.id == 1 %}var(--gold){% else %}var(--blue){% endif %};">
+                                {{ u.username }}
+                            </span>
+                        </td>
+                        <td><span class="badge badge-green">{{ u.scan_count }} scans</span></td>
+                        <td>
+                            {% if u.id == 1 %}
+                                <span class="badge badge-gold">Admin</span>
+                            {% else %}
+                                <span class="badge badge-blue">User</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.id != 1 %}
+                            <form method="POST" action="/admin/delete_user/{{ u.id }}"
+                                  onsubmit="return confirm('Delete {{ u.username }} and all their scan logs?')">
+                                <button type="submit" class="btn-danger">Delete</button>
+                            </form>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.62rem;">Protected</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr class="empty-row"><td colspan="5">No users found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SCAN LOGS TABLE -->
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">Scan Logs <span style="color: var(--text-muted); font-size: 0.62rem; font-weight: normal;">(last 200)</span></div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="text" class="search-box" id="log-search"
+                       placeholder="Search logs..." oninput="filterLogs(this.value)">
+                <form method="POST" action="/admin/clear_logs"
+                      onsubmit="return confirm('Clear ALL scan logs? This cannot be undone.')">
+                    <button type="submit" class="btn-warning">Clear All Logs</button>
+                </form>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="log-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>User</th>
+                        <th>Target</th>
+                        <th>Module</th>
+                    </tr>
+                </thead>
+                <tbody id="log-body">
+                    {% for log in logs %}
+                    <tr>
+                        <td style="color: var(--text-muted);">{{ log.id }}</td>
+                        <td style="color: var(--blue);">{{ log.user }}</td>
+                        <td style="color: var(--text);">{{ log.target }}</td>
+                        <td><span class="badge badge-green">{{ log.module.upper() }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr class="empty-row"><td colspan="4">No scan logs yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function filterLogs(query) {
+        const rows = document.querySelectorAll('#log-body tr');
+        const q = query.toLowerCase();
+        rows.forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    }
+</script>
+
+</body>
+</html>
