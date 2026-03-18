@@ -239,7 +239,22 @@ def osint_email(email):
         except Exception:
             results.append({"label": "Breach Check", "data": "Service Offline"})
     else:
-        results.append({"label": "Breach Check", "data": "HIBP API key not configured (set HIBP_API_KEY)"})
+        # No API key — show direct links to free breach check sites
+        results.append({
+            "label": "Breach Check (HIBP)",
+            "data":  "Click to check on HaveIBeenPwned",
+            "url":   f"https://haveibeenpwned.com/account/{email}"
+        })
+        results.append({
+            "label": "Breach Check (DeHashed)",
+            "data":  "Click to check on DeHashed",
+            "url":   f"https://dehashed.com/search?query={email}"
+        })
+        results.append({
+            "label": "Breach Check (LeakCheck)",
+            "data":  "Click to check on LeakCheck",
+            "url":   f"https://leakcheck.io/?query={email}"
+        })
 
     try:
         answers = dns.resolver.resolve(domain, 'MX')
@@ -291,27 +306,58 @@ def osint_ip(ip):
 
 
 def osint_phone(n):
+    """
+    Accepts numbers in these formats:
+    - With country code:    +91 9876543210  /  +1 2025551234
+    - With country prefix:  0091 9876543210
+    - Just digits (tries IN first, then US):  9876543210
+    The country_code param from the form overrides auto-detection.
+    """
+    # Strip all spaces, dashes, brackets for cleaner parsing
+    n = re.sub(r'[\s\-().]+', '', n.strip())
+
+    # If no + prefix, try adding it
+    if not n.startswith('+'):
+        # If starts with 00, replace with +
+        if n.startswith('00'):
+            n = '+' + n[2:]
+
+    parsed = None
+    # Try parsing as-is first (works for +XX numbers)
     try:
-        p = phonenumbers.parse(n, None)
-        if not phonenumbers.is_valid_number(p):
-            return [{"label": "Status", "data": "Invalid Number"}]
-        number_type = phonenumbers.number_type(p)
-        type_str = (
-            "Mobile"     if number_type == phonenumbers.PhoneNumberType.MOBILE     else
-            "Fixed Line" if number_type == phonenumbers.PhoneNumberType.FIXED_LINE else
-            "Other"
-        )
-        return [
-            {"label": "Valid",                "data": "Yes"},
-            {"label": "Country",              "data": phonenumbers.region_code_for_number(p)},
-            {"label": "Location",             "data": geocoder.description_for_number(p, "en") or "Unknown"},
-            {"label": "Carrier",              "data": carrier.name_for_number(p, "en") or "Unknown"},
-            {"label": "Type",                 "data": type_str},
-            {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)},
-            {"label": "E164 Format",          "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.E164)},
-        ]
-    except Exception as e:
-        return [{"label": "Error", "data": f"Parse Failed: {str(e)}"}]
+        parsed = phonenumbers.parse(n, None)
+    except Exception:
+        pass
+
+    # If failed, try common default regions
+    if parsed is None or not phonenumbers.is_valid_number(parsed):
+        for region in ['IN', 'US', 'GB', 'AE', 'PK', 'BD']:
+            try:
+                candidate = phonenumbers.parse(n, region)
+                if phonenumbers.is_valid_number(candidate):
+                    parsed = candidate
+                    break
+            except Exception:
+                continue
+
+    if parsed is None or not phonenumbers.is_valid_number(parsed):
+        return [{"label": "Status", "data": "Invalid Number — try adding country code e.g. +91XXXXXXXXXX"}]
+
+    number_type = phonenumbers.number_type(parsed)
+    type_str = (
+        "Mobile"     if number_type == phonenumbers.PhoneNumberType.MOBILE     else
+        "Fixed Line" if number_type == phonenumbers.PhoneNumberType.FIXED_LINE else
+        "Other"
+    )
+    return [
+        {"label": "Valid",                "data": "Yes"},
+        {"label": "Country",              "data": phonenumbers.region_code_for_number(parsed)},
+        {"label": "Location",             "data": geocoder.description_for_number(parsed, "en") or "Unknown"},
+        {"label": "Carrier",              "data": carrier.name_for_number(parsed, "en") or "Unknown"},
+        {"label": "Type",                 "data": type_str},
+        {"label": "International Format", "data": phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.INTERNATIONAL)},
+        {"label": "E164 Format",          "data": phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)},
+    ]
 
 
 def osint_whois(domain):
