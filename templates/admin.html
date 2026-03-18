@@ -350,16 +350,16 @@
                         <td style="color:{% if u.id==1 %}var(--gold){% else %}var(--blue){% endif %}">{{ u.username }}</td>
                         <td><span class="badge b-green">{{ u.scan_count }}</span></td>
                         <td>
-                            {% if u.id == 1 %}
+                            {% if u.username == admin_username %}
                                 <span class="badge b-gold">Admin</span>
                             {% else %}
                                 <span class="badge b-blue">User</span>
                             {% endif %}
                         </td>
                         <td>
-                            {% if u.id != 1 %}
+                            {% if u.username != admin_username %}
                             <form method="POST" action="/admin/delete_user/{{ u.id }}"
-                                  onsubmit="return confirm('Delete {{ u.username }} and all their logs?')">
+                                  onsubmit="return confirm('Delete ' + '{{ u.username }}' + ' and all their logs?')">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                             {% else %}
