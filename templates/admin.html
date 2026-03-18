@@ -3,92 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NexusRecon | Admin Panel</title>
+    <title>NexusRecon | Admin</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
         :root {
             --bg: #010409;
             --panel: #0d1117;
+            --panel2: #161b22;
             --border: #30363d;
+            --border2: #21262d;
             --blue: #58a6ff;
-            --green: #238636;
+            --green: #3fb950;
             --gold: #d29922;
-            --red: #da3633;
-            --text: #c9d1d9;
-            --text-muted: #8b949e;
+            --red: #f85149;
+            --text: #e6edf3;
+            --muted: #7d8590;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Consolas', 'Monaco', monospace;
+            font-family: 'Share Tech Mono', monospace;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
         }
 
-        /* HEADER */
-        header {
+        /* ═══════ HEADER ═══════ */
+        .header {
             background: var(--panel);
             border-bottom: 1px solid var(--border);
-            padding: 14px 20px;
+            padding: 0 16px;
+            height: 56px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
             position: sticky;
             top: 0;
             z-index: 100;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .logo { font-size: 1rem; font-weight: 900; color: var(--red); letter-spacing: 4px; }
-        .admin-badge { background: rgba(218,54,51,0.1); border: 1px solid var(--red); padding: 4px 10px; border-radius: 4px; color: var(--red); font-size: 0.62rem; }
+        .logo {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--red);
+            letter-spacing: 4px;
+        }
 
-        .header-links { display: flex; gap: 10px; }
-        .nav-link {
-            color: var(--blue);
-            font-size: 0.65rem;
-            text-decoration: none;
-            border: 1px solid var(--border);
+        .header-right { display: flex; align-items: center; gap: 8px; }
+
+        .admin-badge {
+            font-size: 0.58rem;
+            color: var(--red);
+            border: 1px solid rgba(248,81,73,0.3);
+            background: rgba(248,81,73,0.06);
+            padding: 4px 10px;
+            border-radius: 3px;
+            letter-spacing: 1px;
+        }
+
+        .nav-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
             padding: 5px 10px;
-            border-radius: 4px;
+            border-radius: 3px;
+            text-decoration: none;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            -webkit-tap-highlight-color: transparent;
         }
-        .nav-link:hover { border-color: var(--blue); }
 
-        /* LAYOUT */
-        .page { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+        .nav-btn:hover { border-color: var(--blue); color: var(--blue); }
+        .nav-btn.danger { border-color: rgba(248,81,73,0.4); color: var(--red); }
+        .nav-btn.danger:hover { border-color: var(--red); }
 
-        /* STAT CARDS */
-        .stats-grid {
+        /* ═══════ PAGE ═══════ */
+        .page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px 14px 40px;
+        }
+
+        /* ═══════ STAT CARDS ═══════ */
+        .stats-row {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-            margin-bottom: 24px;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
         }
 
         .stat-card {
             background: var(--panel);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
+            border-radius: 4px;
+            padding: 18px 16px;
             text-align: center;
         }
 
-        .stat-value { font-size: 2rem; font-weight: 900; color: var(--blue); }
-        .stat-label { font-size: 0.62rem; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-val {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--blue);
+            line-height: 1;
+        }
 
-        /* SECTION */
+        .stat-lbl {
+            font-size: 0.55rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
+
+        /* ═══════ SECTION ═══════ */
         .section {
             background: var(--panel);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            margin-bottom: 20px;
+            border-radius: 4px;
+            margin-bottom: 16px;
             overflow: hidden;
         }
 
-        .section-header {
-            padding: 14px 18px;
-            border-bottom: 1px solid var(--border);
+        .sec-head {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border2);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -96,174 +141,204 @@
             gap: 8px;
         }
 
-        .section-title { font-size: 0.72rem; color: var(--blue); text-transform: uppercase; letter-spacing: 2px; font-weight: bold; }
-
-        /* TABLE */
-        .data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-        .data-table th {
-            text-align: left;
-            padding: 10px 16px;
-            color: var(--text-muted);
-            font-size: 0.62rem;
+        .sec-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: 3px;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            border-bottom: 1px solid var(--border);
-            font-weight: normal;
         }
-        .data-table td {
-            padding: 10px 16px;
-            border-bottom: 1px solid #161b22;
-            color: var(--text);
-            word-break: break-all;
-        }
-        .data-table tr:last-child td { border-bottom: none; }
-        .data-table tr:hover td { background: rgba(255,255,255,0.02); }
 
-        /* MODULE STATS */
-        .module-grid {
+        /* ═══════ MODULE GRID ═══════ */
+        .mod-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 10px;
-            padding: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+            padding: 14px;
         }
 
-        .module-stat {
-            background: #161b22;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 12px;
+        .mod-stat {
+            background: var(--panel2);
+            border: 1px solid var(--border2);
+            border-radius: 3px;
+            padding: 12px 10px;
             text-align: center;
         }
 
-        .module-name { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
-        .module-count { font-size: 1.4rem; font-weight: 900; color: var(--gold); margin-top: 4px; }
+        .mod-name {
+            font-size: 0.58rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
 
-        /* BADGES */
+        .mod-count {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--gold);
+            line-height: 1.2;
+            margin-top: 4px;
+        }
+
+        /* ═══════ TABLE ═══════ */
+        .tbl-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.72rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            font-size: 0.55rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            font-weight: normal;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border2);
+            color: var(--text);
+            word-break: break-all;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,0.015); }
+
+        @media (max-width: 600px) {
+            th:nth-child(1), td:nth-child(1) { display: none; }
+        }
+
+        /* ═══════ BADGES ═══════ */
         .badge {
             display: inline-block;
             padding: 2px 8px;
             border-radius: 20px;
-            font-size: 0.58rem;
+            font-size: 0.55rem;
             font-weight: bold;
             text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
         }
-        .badge-green { background: rgba(35,134,54,0.15); color: var(--green); border: 1px solid rgba(35,134,54,0.3); }
-        .badge-blue  { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
-        .badge-gold  { background: rgba(210,153,34,0.1); color: var(--gold); border: 1px solid rgba(210,153,34,0.2); }
 
-        /* BUTTONS */
-        .btn-danger {
-            background: rgba(218,54,51,0.1);
-            border: 1px solid var(--red);
+        .b-green { background: rgba(63,185,80,0.1);  color: var(--green); border: 1px solid rgba(63,185,80,0.25); }
+        .b-blue  { background: rgba(88,166,255,0.08); color: var(--blue);  border: 1px solid rgba(88,166,255,0.2); }
+        .b-gold  { background: rgba(210,153,34,0.1);  color: var(--gold);  border: 1px solid rgba(210,153,34,0.25); }
+
+        /* ═══════ BUTTONS ═══════ */
+        .btn-del {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            background: rgba(248,81,73,0.06);
+            border: 1px solid rgba(248,81,73,0.35);
             color: var(--red);
-            padding: 5px 12px;
-            border-radius: 4px;
-            font-size: 0.62rem;
+            padding: 4px 10px;
+            border-radius: 3px;
             cursor: pointer;
-            font-family: inherit;
-            font-weight: bold;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
         }
-        .btn-danger:hover { background: rgba(218,54,51,0.2); }
+        .btn-del:hover { background: rgba(248,81,73,0.15); }
 
-        .btn-warning {
-            background: rgba(210,153,34,0.1);
-            border: 1px solid var(--gold);
+        .btn-warn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            background: rgba(210,153,34,0.06);
+            border: 1px solid rgba(210,153,34,0.35);
             color: var(--gold);
             padding: 5px 12px;
-            border-radius: 4px;
-            font-size: 0.62rem;
+            border-radius: 3px;
             cursor: pointer;
-            font-family: inherit;
-            font-weight: bold;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
         }
-        .btn-warning:hover { background: rgba(210,153,34,0.2); }
+        .btn-warn:hover { background: rgba(210,153,34,0.15); }
 
-        /* SEARCH */
-        .search-box {
-            background: var(--bg);
+        /* ═══════ SEARCH ═══════ */
+        .search-input {
+            background: var(--panel2);
             border: 1px solid var(--border);
             border-left: 3px solid var(--blue);
             color: var(--blue);
-            padding: 7px 12px;
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: 0.72rem;
+            padding: 6px 12px;
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
             outline: none;
-            width: 220px;
+            width: 200px;
         }
 
-        /* MOBILE */
-        @media (max-width: 600px) {
-            .data-table th:nth-child(3),
-            .data-table td:nth-child(3) { display: none; }
-            .search-box { width: 140px; }
-        }
+        @media (max-width: 500px) { .search-input { width: 130px; } }
 
-        /* EMPTY */
-        .empty-row td { text-align: center; color: var(--text-muted); padding: 30px; font-size: 0.72rem; }
-
-        /* SCROLLABLE TABLE */
-        .table-wrap { overflow-x: auto; }
+        .empty-cell { text-align: center; color: var(--muted); padding: 28px; font-size: 0.7rem; }
     </style>
 </head>
 <body>
 
-<header>
+<div class="header">
     <div class="logo">NEXUS_ADMIN</div>
-    <div class="admin-badge">ADMIN PANEL</div>
-    <div class="header-links">
-        <a href="/dashboard" class="nav-link">[ DASHBOARD ]</a>
-        <a href="/logout" class="nav-link" style="border-color: var(--red); color: var(--red);">[ LOGOUT ]</a>
+    <div class="header-right">
+        <span class="admin-badge">ADMIN</span>
+        <a href="/dashboard" class="nav-btn">Dashboard</a>
+        <a href="/logout" class="nav-btn danger">Logout</a>
     </div>
-</header>
+</div>
 
 <div class="page">
 
-    <!-- STAT CARDS -->
-    <div class="stats-grid">
+    <!-- STATS -->
+    <div class="stats-row">
         <div class="stat-card">
-            <div class="stat-value">{{ total_users }}</div>
-            <div class="stat-label">Total Users</div>
+            <div class="stat-val">{{ total_users }}</div>
+            <div class="stat-lbl">Users</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color: var(--green);">{{ total_scans }}</div>
-            <div class="stat-label">Total Scans</div>
+            <div class="stat-val" style="color:var(--green)">{{ total_scans }}</div>
+            <div class="stat-lbl">Total Scans</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color: var(--gold);">{{ module_stats|length }}</div>
-            <div class="stat-label">Modules Used</div>
+            <div class="stat-val" style="color:var(--gold)">{{ module_stats|length }}</div>
+            <div class="stat-lbl">Modules Used</div>
         </div>
     </div>
 
-    <!-- MODULE USAGE STATS -->
+    <!-- MODULE USAGE -->
     <div class="section">
-        <div class="section-header">
-            <div class="section-title">Module Usage</div>
+        <div class="sec-head">
+            <div class="sec-title">Module Usage</div>
         </div>
-        <div class="module-grid">
+        <div class="mod-grid">
             {% for stat in module_stats %}
-            <div class="module-stat">
-                <div class="module-name">{{ stat.module }}</div>
-                <div class="module-count">{{ stat.cnt }}</div>
+            <div class="mod-stat">
+                <div class="mod-name">{{ stat.module }}</div>
+                <div class="mod-count">{{ stat.cnt }}</div>
             </div>
             {% else %}
-            <div style="padding: 16px; color: var(--text-muted); font-size: 0.72rem;">No scans yet.</div>
+            <div style="padding:14px; color:var(--muted); font-size:0.7rem;">No scans yet.</div>
             {% endfor %}
         </div>
     </div>
 
-    <!-- USERS TABLE -->
+    <!-- USERS -->
     <div class="section">
-        <div class="section-header">
-            <div class="section-title">Registered Users</div>
+        <div class="sec-head">
+            <div class="sec-title">Registered Users</div>
         </div>
-        <div class="table-wrap">
-            <table class="data-table">
+        <div class="tbl-wrap">
+            <table>
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>Username</th>
-                        <th>Total Scans</th>
+                        <th>Scans</th>
                         <th>Role</th>
                         <th>Action</th>
                     </tr>
@@ -271,54 +346,50 @@
                 <tbody>
                     {% for u in users %}
                     <tr>
-                        <td style="color: var(--text-muted);">{{ u.id }}</td>
-                        <td>
-                            <span style="color: {% if u.id == 1 %}var(--gold){% else %}var(--blue){% endif %};">
-                                {{ u.username }}
-                            </span>
-                        </td>
-                        <td><span class="badge badge-green">{{ u.scan_count }} scans</span></td>
+                        <td style="color:var(--muted)">{{ u.id }}</td>
+                        <td style="color:{% if u.id==1 %}var(--gold){% else %}var(--blue){% endif %}">{{ u.username }}</td>
+                        <td><span class="badge b-green">{{ u.scan_count }}</span></td>
                         <td>
                             {% if u.id == 1 %}
-                                <span class="badge badge-gold">Admin</span>
+                                <span class="badge b-gold">Admin</span>
                             {% else %}
-                                <span class="badge badge-blue">User</span>
+                                <span class="badge b-blue">User</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if u.id != 1 %}
                             <form method="POST" action="/admin/delete_user/{{ u.id }}"
-                                  onsubmit="return confirm('Delete {{ u.username }} and all their scan logs?')">
-                                <button type="submit" class="btn-danger">Delete</button>
+                                  onsubmit="return confirm('Delete {{ u.username }} and all their logs?')">
+                                <button type="submit" class="btn-del">Delete</button>
                             </form>
                             {% else %}
-                            <span style="color: var(--text-muted); font-size: 0.62rem;">Protected</span>
+                            <span style="color:var(--muted);font-size:0.6rem">Protected</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% else %}
-                    <tr class="empty-row"><td colspan="5">No users found.</td></tr>
+                    <tr><td colspan="5" class="empty-cell">No users found.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- SCAN LOGS TABLE -->
+    <!-- SCAN LOGS -->
     <div class="section">
-        <div class="section-header">
-            <div class="section-title">Scan Logs <span style="color: var(--text-muted); font-size: 0.62rem; font-weight: normal;">(last 200)</span></div>
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <input type="text" class="search-box" id="log-search"
-                       placeholder="Search logs..." oninput="filterLogs(this.value)">
+        <div class="sec-head">
+            <div class="sec-title">Scan Logs <span style="color:var(--muted);font-size:0.6rem;font-weight:normal">(last 200)</span></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="text" class="search-input" id="log-search"
+                       placeholder="Search..." oninput="filterLogs(this.value)">
                 <form method="POST" action="/admin/clear_logs"
-                      onsubmit="return confirm('Clear ALL scan logs? This cannot be undone.')">
-                    <button type="submit" class="btn-warning">Clear All Logs</button>
+                      onsubmit="return confirm('Clear ALL scan logs? Cannot be undone.')">
+                    <button type="submit" class="btn-warn">Clear Logs</button>
                 </form>
             </div>
         </div>
-        <div class="table-wrap">
-            <table class="data-table" id="log-table">
+        <div class="tbl-wrap">
+            <table>
                 <thead>
                     <tr>
                         <th>#</th>
@@ -330,13 +401,13 @@
                 <tbody id="log-body">
                     {% for log in logs %}
                     <tr>
-                        <td style="color: var(--text-muted);">{{ log.id }}</td>
-                        <td style="color: var(--blue);">{{ log.user }}</td>
-                        <td style="color: var(--text);">{{ log.target }}</td>
-                        <td><span class="badge badge-green">{{ log.module.upper() }}</span></td>
+                        <td style="color:var(--muted)">{{ log.id }}</td>
+                        <td style="color:var(--blue)">{{ log.user }}</td>
+                        <td>{{ log.target }}</td>
+                        <td><span class="badge b-green">{{ log.module.upper() }}</span></td>
                     </tr>
                     {% else %}
-                    <tr class="empty-row"><td colspan="4">No scan logs yet.</td></tr>
+                    <tr><td colspan="4" class="empty-cell">No scan logs yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -346,14 +417,13 @@
 </div>
 
 <script>
-    function filterLogs(query) {
+    function filterLogs(q) {
         const rows = document.querySelectorAll('#log-body tr');
-        const q = query.toLowerCase();
-        rows.forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        const ql = q.toLowerCase();
+        rows.forEach(r => {
+            r.style.display = r.textContent.toLowerCase().includes(ql) ? '' : 'none';
         });
     }
 </script>
-
 </body>
 </html>
