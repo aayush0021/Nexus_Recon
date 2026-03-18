@@ -618,6 +618,26 @@ def login():
     return render_template('login.html', error=error)
 
 
+def validate_password(password):
+    """
+    Returns a list of error strings.
+    Empty list means password is valid.
+    Rules: min 6 chars, 1 uppercase, 1 number, 1 special char, no spaces.
+    """
+    errors = []
+    if len(password) < 6:
+        errors.append("Password must be at least 6 characters.")
+    if not re.search(r'[A-Z]', password):
+        errors.append("Password must contain at least one uppercase letter.")
+    if not re.search(r'[0-9]', password):
+        errors.append("Password must contain at least one number.")
+    if not re.search(r'[!@#$%^&*()\-_=+\[\]{};\':",.<>/?`~\\|]', password):
+        errors.append("Password must contain at least one special character.")
+    if re.search(r'\s', password):
+        errors.append("Password must not contain spaces.")
+    return errors
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     error = None
@@ -628,20 +648,25 @@ def register():
         pword        = request.form.get('password', '')
         entered_code = request.form.get('invite_code', '').strip()
 
-        # FIX 3: Check invite code if one is configured
         if invite_code and entered_code != invite_code:
             error = "Invalid invite code."
         elif not uname or not pword:
             error = "Username and password are required."
+        elif len(uname) < 3:
+            error = "Username must be at least 3 characters."
         elif User.query.filter_by(username=uname).first():
             error = "Username already taken."
         else:
-            db.session.add(User(
-                username=uname,
-                password=generate_password_hash(pword, method='scrypt')
-            ))
-            db.session.commit()
-            return redirect(url_for('login'))
+            pw_errors = validate_password(pword)
+            if pw_errors:
+                error = pw_errors[0]
+            else:
+                db.session.add(User(
+                    username=uname,
+                    password=generate_password_hash(pword, method='scrypt')
+                ))
+                db.session.commit()
+                return redirect(url_for('login'))
 
     return render_template('register.html', error=error, invite_required=bool(invite_code))
 
