@@ -17,6 +17,7 @@
             --green: #3fb950;
             --green-dim: rgba(63,185,80,0.08);
             --red: #f85149;
+            --gold: #d29922;
             --text: #e6edf3;
             --muted: #7d8590;
         }
@@ -93,165 +94,159 @@
 
         .card-inner { padding: 32px; }
 
-        @media (max-width: 480px) {
-            .card-inner { padding: 24px 20px; }
-        }
+        @media (max-width: 480px) { .card-inner { padding: 24px 20px; } }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 28px;
-        }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
 
         .brand-icon {
-            width: 36px;
-            height: 36px;
+            width: 36px; height: 36px;
             border: 1px solid var(--green);
             border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--green);
-            font-size: 16px;
-            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--green); font-size: 16px; flex-shrink: 0;
         }
 
         .brand-name {
             font-family: 'Rajdhani', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--green);
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            line-height: 1;
-        }
-        .brand-sub {
-            font-size: 0.6rem;
-            color: var(--muted);
-            letter-spacing: 2px;
-            margin-top: 3px;
+            font-size: 1.1rem; font-weight: 700;
+            color: var(--green); letter-spacing: 3px;
+            text-transform: uppercase; line-height: 1;
         }
 
+        .brand-sub { font-size: 0.6rem; color: var(--muted); letter-spacing: 2px; margin-top: 3px; }
+
         .status-line {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            display: flex; align-items: center; gap: 8px;
             padding: 8px 12px;
-            background: var(--panel2);
-            border: 1px solid var(--border2);
-            border-radius: 3px;
-            margin-bottom: 24px;
-            font-size: 0.62rem;
-            color: var(--muted);
+            background: var(--panel2); border: 1px solid var(--border2);
+            border-radius: 3px; margin-bottom: 24px;
+            font-size: 0.62rem; color: var(--muted);
         }
 
         .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--green);
-            flex-shrink: 0;
+            width: 6px; height: 6px;
+            border-radius: 50%; background: var(--green); flex-shrink: 0;
         }
 
         .error-msg {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            display: flex; align-items: center; gap: 8px;
             padding: 10px 14px;
-            background: rgba(248,81,73,0.08);
-            border: 1px solid rgba(248,81,73,0.3);
-            border-radius: 3px;
-            margin-bottom: 18px;
-            font-size: 0.68rem;
-            color: var(--red);
+            background: rgba(248,81,73,0.08); border: 1px solid rgba(248,81,73,0.3);
+            border-radius: 3px; margin-bottom: 18px;
+            font-size: 0.68rem; color: var(--red);
         }
 
-        .field { margin-bottom: 18px; }
+        .field { margin-bottom: 16px; }
 
         .field-label {
-            display: block;
-            font-size: 0.58rem;
-            color: var(--muted);
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 7px;
+            display: block; font-size: 0.58rem; color: var(--muted);
+            letter-spacing: 2px; text-transform: uppercase; margin-bottom: 7px;
         }
 
         input {
             width: 100%;
-            background: var(--panel2);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 12px 14px;
-            border-radius: 3px;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.9rem;
-            outline: none;
-            transition: border-color 0.2s, background 0.2s;
+            background: var(--panel2); border: 1px solid var(--border);
+            color: var(--text); padding: 12px 14px; border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace; font-size: 0.9rem;
+            outline: none; transition: border-color 0.2s, background 0.2s;
             -webkit-appearance: none;
         }
 
-        input:focus {
-            border-color: var(--green);
-            background: rgba(63,185,80,0.04);
-        }
+        input:focus { border-color: var(--green); background: rgba(63,185,80,0.04); }
+        input.input-error { border-color: var(--red) !important; background: rgba(248,81,73,0.04) !important; }
+        input.input-ok    { border-color: var(--green) !important; }
 
         input:-webkit-autofill {
             -webkit-text-fill-color: var(--text) !important;
             -webkit-box-shadow: 0 0 0px 1000px #161b22 inset !important;
         }
 
-        .submit-btn {
-            width: 100%;
-            background: var(--green-dim);
-            border: 1px solid var(--green);
-            color: var(--green);
-            padding: 13px;
-            border-radius: 3px;
-            font-family: 'Rajdhani', sans-serif;
-            font-size: 0.85rem;
-            font-weight: 700;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: background 0.2s, color 0.2s;
-            margin-top: 4px;
-            -webkit-tap-highlight-color: transparent;
+        /* Strength bar */
+        .strength-wrap {
+            height: 3px; background: var(--border2);
+            border-radius: 2px; margin-top: 8px; overflow: hidden;
         }
 
-        .submit-btn:hover, .submit-btn:active {
-            background: var(--green);
-            color: #010409;
+        .strength-bar {
+            height: 100%; border-radius: 2px;
+            width: 0%; transition: width 0.3s, background 0.3s;
         }
 
-        .card-footer {
-            border-top: 1px solid var(--border2);
-            padding: 16px 32px;
-            text-align: center;
-            font-size: 0.65rem;
+        .strength-label {
+            font-size: 0.55rem; color: var(--muted);
+            margin-top: 4px; letter-spacing: 2px;
+            min-height: 14px; transition: color 0.2s;
+        }
+
+        /* Rules grid */
+        .pw-rules {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 10px;
+        }
+
+        @media (max-width: 380px) { .pw-rules { grid-template-columns: 1fr; } }
+
+        .pw-rule {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 0.58rem; color: var(--muted);
+            transition: color 0.2s; line-height: 1.3;
+        }
+
+        .pw-rule.pass { color: var(--green); }
+        .pw-rule.fail { color: var(--red); }
+
+        .rule-icon {
+            width: 14px; height: 14px; border-radius: 50%;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 8px; flex-shrink: 0; transition: all 0.2s;
             color: var(--muted);
         }
 
-        @media (max-width: 480px) {
-            .card-footer { padding: 14px 20px; }
+        .pw-rule.pass .rule-icon { border-color: var(--green); background: rgba(63,185,80,0.15); color: var(--green); }
+        .pw-rule.fail .rule-icon { border-color: var(--red); background: rgba(248,81,73,0.1); color: var(--red); }
+
+        /* Inline field errors */
+        .field-error {
+            font-size: 0.58rem; color: var(--red);
+            margin-top: 5px; min-height: 14px; letter-spacing: 0.5px;
         }
 
-        .card-footer a {
-            color: var(--green);
-            text-decoration: none;
-            font-weight: bold;
+        /* Submit button */
+        .submit-btn {
+            width: 100%;
+            background: var(--green-dim); border: 1px solid var(--green); color: var(--green);
+            padding: 13px; border-radius: 3px;
+            font-family: 'Rajdhani', sans-serif; font-size: 0.85rem;
+            font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+            cursor: pointer; transition: background 0.2s, color 0.2s, opacity 0.2s;
+            margin-top: 8px; -webkit-tap-highlight-color: transparent;
         }
 
+        .submit-btn:hover:not(:disabled), .submit-btn:active:not(:disabled) {
+            background: var(--green); color: #010409;
+        }
+
+        .submit-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .card-footer {
+            border-top: 1px solid var(--border2);
+            padding: 16px 32px; text-align: center;
+            font-size: 0.65rem; color: var(--muted);
+        }
+
+        @media (max-width: 480px) { .card-footer { padding: 14px 20px; } }
+
+        .card-footer a { color: var(--green); text-decoration: none; font-weight: bold; }
         .card-footer a:hover { text-decoration: underline; }
 
         .scan-line {
-            position: absolute;
-            bottom: 0; left: 0; right: 0;
+            position: absolute; bottom: 0; left: 0; right: 0;
             height: 1px;
             background: linear-gradient(90deg, transparent, var(--green), transparent);
-            animation: scan 3s ease-in-out infinite;
-            opacity: 0.4;
+            animation: scan 3s ease-in-out infinite; opacity: 0.4;
         }
 
         @keyframes scan {
@@ -284,18 +279,56 @@
             <div class="error-msg">⚠ {{ error }}</div>
             {% endif %}
 
-            <form method="POST">
+            <form method="POST" id="reg-form" novalidate>
+
                 <div class="field">
                     <label class="field-label">Operator ID</label>
-                    <input type="text" name="username" placeholder="Choose a username"
+                    <input type="text" name="username" id="username-input"
+                           placeholder="Choose a username (min 3 chars)"
                            required autocomplete="username" autofocus>
+                    <div class="field-error" id="username-error"></div>
                 </div>
+
                 <div class="field">
                     <label class="field-label">Access Passphrase</label>
-                    <input type="password" name="password" placeholder="Create a password"
+                    <input type="password" name="password" id="password-input"
+                           placeholder="Create a strong password"
                            required autocomplete="new-password">
+
+                    <div class="strength-wrap">
+                        <div class="strength-bar" id="strength-bar"></div>
+                    </div>
+                    <div class="strength-label" id="strength-label"></div>
+
+                    <div class="pw-rules">
+                        <div class="pw-rule" id="rule-len">
+                            <div class="rule-icon" id="icon-len">·</div>
+                            <span>Min 6 characters</span>
+                        </div>
+                        <div class="pw-rule" id="rule-upper">
+                            <div class="rule-icon" id="icon-upper">·</div>
+                            <span>Uppercase letter</span>
+                        </div>
+                        <div class="pw-rule" id="rule-num">
+                            <div class="rule-icon" id="icon-num">·</div>
+                            <span>One number</span>
+                        </div>
+                        <div class="pw-rule" id="rule-special">
+                            <div class="rule-icon" id="icon-special">·</div>
+                            <span>Special character</span>
+                        </div>
+                        <div class="pw-rule" id="rule-nospace">
+                            <div class="rule-icon" id="icon-nospace">·</div>
+                            <span>No spaces</span>
+                        </div>
+                    </div>
+                    <div class="field-error" id="password-error"></div>
                 </div>
-                <button type="submit" class="submit-btn">Enroll Operator</button>
+
+                <button type="submit" class="submit-btn" id="submit-btn" disabled>
+                    Enroll Operator
+                </button>
+
             </form>
 
         </div>
@@ -304,5 +337,117 @@
         </div>
         <div class="scan-line"></div>
     </div>
+
+<script>
+    const pwInput       = document.getElementById('password-input');
+    const unInput       = document.getElementById('username-input');
+    const submitBtn     = document.getElementById('submit-btn');
+    const strengthBar   = document.getElementById('strength-bar');
+    const strengthLabel = document.getElementById('strength-label');
+    const pwError       = document.getElementById('password-error');
+    const unError       = document.getElementById('username-error');
+
+    const rules = {
+        len:     { id: 'len',     test: v => v.length >= 6,                                    label: 'Min 6 characters' },
+        upper:   { id: 'upper',   test: v => /[A-Z]/.test(v),                                  label: 'Uppercase letter' },
+        num:     { id: 'num',     test: v => /[0-9]/.test(v),                                  label: 'One number' },
+        special: { id: 'special', test: v => /[!@#$%^&*()\-_=+\[\]{};':",.<>/?`~\\|]/.test(v),label: 'Special character' },
+        nospace: { id: 'nospace', test: v => v.length > 0 && !/\s/.test(v),                    label: 'No spaces' },
+    };
+
+    function allRulesPass(v) {
+        return Object.values(rules).every(r => r.test(v));
+    }
+
+    function updateSubmitState() {
+        const pwOk = allRulesPass(pwInput.value);
+        const unOk = unInput.value.trim().length >= 3;
+        submitBtn.disabled = !(pwOk && unOk);
+    }
+
+    // Password live validation
+    pwInput.addEventListener('input', function() {
+        const v = this.value;
+        let passed = 0;
+
+        Object.values(rules).forEach(rule => {
+            const ok  = rule.test(v);
+            const el  = document.getElementById('rule-' + rule.id);
+            const ico = document.getElementById('icon-' + rule.id);
+            if (ok) passed++;
+            el.classList.toggle('pass', ok);
+            el.classList.toggle('fail', v.length > 0 && !ok);
+            ico.textContent = ok ? '✓' : (v.length > 0 ? '✗' : '·');
+        });
+
+        // Strength bar
+        const pct = v.length === 0 ? 0 : Math.round((passed / 5) * 100);
+        strengthBar.style.width = pct + '%';
+
+        if (v.length === 0) {
+            strengthBar.style.background = 'transparent';
+            strengthLabel.textContent    = '';
+            strengthLabel.style.color    = 'var(--muted)';
+            pwInput.classList.remove('input-ok', 'input-error');
+        } else if (passed <= 2) {
+            strengthBar.style.background = 'var(--red)';
+            strengthLabel.textContent    = 'WEAK';
+            strengthLabel.style.color    = 'var(--red)';
+            pwInput.classList.add('input-error');
+            pwInput.classList.remove('input-ok');
+        } else if (passed <= 4) {
+            strengthBar.style.background = 'var(--gold)';
+            strengthLabel.textContent    = 'MODERATE';
+            strengthLabel.style.color    = 'var(--gold)';
+            pwInput.classList.remove('input-error', 'input-ok');
+        } else {
+            strengthBar.style.background = 'var(--green)';
+            strengthLabel.textContent    = 'STRONG ✓';
+            strengthLabel.style.color    = 'var(--green)';
+            pwInput.classList.add('input-ok');
+            pwInput.classList.remove('input-error');
+        }
+
+        pwError.textContent = '';
+        updateSubmitState();
+    });
+
+    // Username live validation
+    unInput.addEventListener('input', function() {
+        const v = this.value.trim();
+        if (v.length > 0 && v.length < 3) {
+            unError.textContent = 'Username must be at least 3 characters.';
+            unInput.classList.add('input-error');
+            unInput.classList.remove('input-ok');
+        } else if (v.length >= 3) {
+            unError.textContent = '';
+            unInput.classList.remove('input-error');
+            unInput.classList.add('input-ok');
+        } else {
+            unError.textContent = '';
+            unInput.classList.remove('input-error', 'input-ok');
+        }
+        updateSubmitState();
+    });
+
+    // Final safety check on submit
+    document.getElementById('reg-form').addEventListener('submit', function(e) {
+        const u = unInput.value.trim();
+        const p = pwInput.value;
+
+        if (u.length < 3) {
+            unError.textContent = 'Username must be at least 3 characters.';
+            unInput.classList.add('input-error');
+            e.preventDefault();
+            return;
+        }
+
+        if (!allRulesPass(p)) {
+            pwError.textContent = 'Password does not meet all requirements above.';
+            pwInput.classList.add('input-error');
+            e.preventDefault();
+        }
+    });
+</script>
 </body>
 </html>
