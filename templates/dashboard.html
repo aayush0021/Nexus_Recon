@@ -559,7 +559,7 @@
     <div class="logo">NexusRecon</div>
     <div class="header-right">
         <span class="op-badge">{{ session['user'].upper() }}</span>
-        <a href="/admin" class="admin-btn">ADMIN</a>
+        {% if is_admin %}<a href="/admin" class="admin-btn">ADMIN</a>{% endif %}
         <a href="/logout" class="logout-btn">LOGOUT</a>
     </div>
 </div>
