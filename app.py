@@ -724,7 +724,10 @@ def dashboard():
 
         history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
 
-    return render_template('dashboard.html', result=result, target_name=target_name, history=history)
+    # Pass is_admin flag so dashboard can show/hide admin button
+    current_user = User.query.filter_by(username=session['user']).first()
+    is_admin = current_user is not None and current_user.id == 1
+    return render_template('dashboard.html', result=result, target_name=target_name, history=history, is_admin=is_admin)
 
 
 @app.route('/export/<fmt>')
@@ -806,14 +809,25 @@ def export(fmt):
 #  Only the first registered user (id=1) can access /admin
 # ============================================================
 
+def is_admin_user(username):
+    """
+    Check if user is admin.
+    Primary: user with id=1 (first registered account).
+    Fallback: ADMIN_USERNAME env var — set this in Render if you are not id=1.
+    """
+    admin_username = os.environ.get('ADMIN_USERNAME', '')
+    if admin_username and username == admin_username:
+        return True
+    user = User.query.filter_by(username=username).first()
+    return user is not None and user.id == 1
+
+
 @app.route('/admin')
 def admin():
     if 'user' not in session:
         return redirect(url_for('login'))
 
-    # Only allow the admin user (first account ever created, id=1)
-    current_user = User.query.filter_by(username=session['user']).first()
-    if not current_user or current_user.id != 1:
+    if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
 
     # All users with their scan counts
@@ -849,11 +863,11 @@ def admin():
 def delete_user(user_id):
     if 'user' not in session:
         return redirect(url_for('login'))
-    current_user = User.query.filter_by(username=session['user']).first()
-    if not current_user or current_user.id != 1:
+    if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
     # Prevent deleting yourself
-    if user_id == 1:
+    current_user = User.query.filter_by(username=session['user']).first()
+    if current_user and current_user.id == user_id:
         return redirect(url_for('admin'))
     user_to_delete = User.query.get(user_id)
     if user_to_delete:
@@ -867,8 +881,7 @@ def delete_user(user_id):
 def clear_logs():
     if 'user' not in session:
         return redirect(url_for('login'))
-    current_user = User.query.filter_by(username=session['user']).first()
-    if not current_user or current_user.id != 1:
+    if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
     ScanLog.query.delete()
     db.session.commit()
