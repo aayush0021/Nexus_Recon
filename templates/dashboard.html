@@ -3,286 +3,769 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>NexusRecon | Intelligence Workstation</title>
+    <title>NexusRecon | Dashboard</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
         :root {
             --bg: #010409;
             --panel: #0d1117;
+            --panel2: #161b22;
+            --panel3: #1c2128;
             --border: #30363d;
+            --border2: #21262d;
             --blue: #58a6ff;
-            --green: #238636;
+            --blue-dim: rgba(88,166,255,0.08);
+            --green: #3fb950;
             --gold: #d29922;
-            --red: #da3633;
-            --text: #c9d1d9;
-            --text-muted: #8b949e;
-            --sidebar-width: 380px;
+            --red: #f85149;
+            --text: #e6edf3;
+            --muted: #7d8590;
+            --header-h: 56px;
+            --tabs-h: 42px;
         }
 
-        /* RESET & BASE */
-        body { 
-            font-family: 'Consolas', 'Monaco', monospace; 
-            background: var(--bg); color: var(--text); 
-            margin: 0; min-height: 100vh;
-            display: flex; flex-direction: column;
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        /* --- AUTOFILL FIX --- */
         input:-webkit-autofill {
             -webkit-text-fill-color: var(--blue) !important;
-            -webkit-box-shadow: 0 0 0px 1000px var(--bg) inset !important;
+            -webkit-box-shadow: 0 0 0px 1000px var(--panel2) inset !important;
         }
 
-        /* --- RESPONSIVE LAYOUT STRUCTURE --- */
-        .app-container { 
-            display: grid; 
-            grid-template-columns: var(--sidebar-width) 1fr 300px; 
-            grid-template-rows: 70px 1fr; 
-            height: 100vh; gap: 12px; padding: 12px; box-sizing: border-box; 
+        /* ═══════════════════════════════
+           HEADER
+        ═══════════════════════════════ */
+        .header {
+            height: var(--header-h);
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            flex-shrink: 0;
         }
 
-        header { 
-            grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); 
-            border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; 
+        .logo {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: 4px;
+            text-transform: uppercase;
         }
 
-        .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; overflow-y: auto; }
-        .main-content { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; overflow-y: auto; position: relative; min-height: 400px; }
-        .feed-sidebar { background: #07090d; border: 1px solid var(--border); border-radius: 8px; padding: 20px; font-size: 0.75rem; color: var(--green); overflow-y: auto; }
-
-        /* --- MOBILE RESPONSIVE OVERRIDE --- */
-        @media (max-width: 1100px) {
-            .app-container {
-                display: flex;
-                flex-direction: column;
-                height: auto;
-                overflow-y: visible;
-            }
-            body { overflow: auto; }
-            header { height: auto; padding: 15px; flex-direction: column; gap: 10px; text-align: center; }
-            .sidebar, .main-content, .feed-sidebar { width: 100% !important; height: auto; margin-bottom: 10px; }
-            .logo { font-size: 1.1rem; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .logo { font-size: 1.4rem; font-weight: 900; color: var(--blue); letter-spacing: 5px; }
-        .operator-badge { background: rgba(35, 134, 54, 0.1); border: 1px solid var(--green); padding: 8px 12px; border-radius: 4px; color: var(--green); font-size: 0.7rem; }
-        
-        input[type="text"] { 
-            width: 100%; background: var(--bg); border: 1px solid var(--border); 
-            color: var(--blue); padding: 12px; border-radius: 6px; box-sizing: border-box; outline: none; border-left: 4px solid var(--blue);
+        .op-badge {
+            font-size: 0.58rem;
+            color: var(--green);
+            border: 1px solid rgba(63,185,80,0.3);
+            background: rgba(63,185,80,0.06);
+            padding: 4px 10px;
+            border-radius: 3px;
+            letter-spacing: 1px;
         }
 
-        /* MODULE GRID */
-        .module-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
-        @media (max-width: 600px) { .module-list { grid-template-columns: 1fr; } }
+        /* Hide op-badge text on very small screens */
+        @media (max-width: 380px) { .op-badge { display: none; } }
 
-        .module-btn {
-            background: #161b22; border: 1px solid var(--border); color: var(--text);
-            padding: 12px; border-radius: 6px; cursor: pointer; font-size: 0.7rem;
-            text-transform: uppercase; transition: 0.2s; text-align: left; font-weight: bold;
-        }
-        .module-btn:hover { border-color: var(--blue); background: #1c2128; color: var(--blue); }
-        
-        /* NEW MODULE HIGHLIGHTING */
-        .module-btn.new { border-color: var(--gold); }
-        .module-btn.new::after { 
-            content: 'ADV'; 
-            float: right;
-            background: var(--gold); 
-            color: black; 
-            font-size: 0.5rem; 
-            padding: 1px 4px; 
-            border-radius: 3px; 
+        .logout-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--red);
+            border: 1px solid rgba(248,81,73,0.4);
+            background: rgba(248,81,73,0.06);
+            padding: 5px 10px;
+            border-radius: 3px;
+            text-decoration: none;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .intel-card { 
-            background: rgba(22, 27, 34, 0.5); border: 1px solid var(--border); 
-            border-radius: 6px; padding: 15px; margin-bottom: 12px;
+        /* Admin link — only visible if shown */
+        .admin-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--gold);
+            border: 1px solid rgba(210,153,34,0.4);
+            background: rgba(210,153,34,0.06);
+            padding: 5px 10px;
+            border-radius: 3px;
+            text-decoration: none;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .action-link { 
-            text-decoration: none; padding: 6px 12px; border: 1px solid var(--blue); 
-            color: var(--blue); border-radius: 4px; font-size: 0.65rem; font-weight: bold; 
+        /* ═══════════════════════════════
+           DESKTOP 3-COLUMN LAYOUT
+        ═══════════════════════════════ */
+        .layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 240px;
+            gap: 10px;
+            padding: 10px;
+            height: calc(100vh - var(--header-h));
         }
 
-        #loading-overlay {
-            display: none; position: fixed; inset: 0; background: rgba(1,4,9,0.9);
-            z-index: 1000; flex-direction: column; align-items: center; justify-content: center;
-        }
-        
-        /* File upload indicator */
-        #file-indicator {
-            display: none;
-            margin-top: 8px;
-            padding: 8px;
-            background: rgba(88, 166, 255, 0.1);
-            border: 1px solid var(--blue);
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
             border-radius: 4px;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .feed-col {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* ═══════════════════════════════
+           MOBILE LAYOUT (tabs)
+        ═══════════════════════════════ */
+        .mob-tabs {
+            display: none;
+        }
+
+        @media (max-width: 860px) {
+            .layout {
+                display: block;
+                height: auto;
+                padding: 0;
+                gap: 0;
+            }
+
+            .feed-col { display: none; }
+
+            .mob-tabs {
+                display: flex;
+                background: var(--panel);
+                border-bottom: 1px solid var(--border);
+                position: sticky;
+                top: var(--header-h);
+                z-index: 100;
+                height: var(--tabs-h);
+            }
+
+            .mob-tab {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.62rem;
+                letter-spacing: 2px;
+                text-transform: uppercase;
+                color: var(--muted);
+                cursor: pointer;
+                border-bottom: 2px solid transparent;
+                transition: color 0.15s, border-color 0.15s;
+                -webkit-tap-highlight-color: transparent;
+                user-select: none;
+                gap: 6px;
+            }
+
+            .mob-tab.active {
+                color: var(--blue);
+                border-bottom-color: var(--blue);
+            }
+
+            .mob-tab .tab-dot {
+                width: 5px; height: 5px;
+                border-radius: 50%;
+                background: var(--green);
+                display: none;
+            }
+
+            .mob-tab.has-results .tab-dot { display: block; }
+
+            .tab-pane { display: none; }
+            .tab-pane.active {
+                display: block;
+                padding: 12px;
+                min-height: calc(100vh - var(--header-h) - var(--tabs-h));
+            }
+        }
+
+        @media (min-width: 861px) {
+            .tab-pane { display: block !important; }
+        }
+
+        /* ═══════════════════════════════
+           SECTION LABELS
+        ═══════════════════════════════ */
+        .sec-label {
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sec-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border2);
+        }
+
+        /* ═══════════════════════════════
+           TARGET INPUT
+        ═══════════════════════════════ */
+        .target-input {
+            width: 100%;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--blue);
+            color: var(--blue);
+            padding: 11px 12px;
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-appearance: none;
+        }
+
+        .target-input:focus {
+            background: rgba(88,166,255,0.04);
+            border-color: var(--blue);
+        }
+
+        .target-input::placeholder { color: var(--muted); font-size: 0.75rem; }
+
+        /* ═══════════════════════════════
+           FORM ACTIONS ROW
+        ═══════════════════════════════ */
+        .form-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            margin-bottom: 6px;
+        }
+
+        .attach-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--gold);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 0;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .clear-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--red);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 0;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .file-pill {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: rgba(88,166,255,0.07);
+            border: 1px solid rgba(88,166,255,0.2);
+            border-radius: 3px;
+            font-size: 0.62rem;
+            color: var(--blue);
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+        /* ═══════════════════════════════
+           MODULE GRID
+        ═══════════════════════════════ */
+        .module-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .mod-btn {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 11px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
             font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: left;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            position: relative;
+        }
+
+        .mod-btn:hover, .mod-btn:active {
+            border-color: var(--blue);
+            background: rgba(88,166,255,0.06);
             color: var(--blue);
         }
-        
-        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+        .mod-btn.adv {
+            border-color: rgba(210,153,34,0.25);
+        }
+
+        .mod-btn.adv:hover, .mod-btn.adv:active {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(210,153,34,0.06);
+        }
+
+        .adv-tag {
+            position: absolute;
+            top: 5px; right: 6px;
+            font-size: 0.42rem;
+            background: var(--gold);
+            color: #010409;
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-weight: bold;
+            letter-spacing: 0;
+        }
+
+        /* ═══════════════════════════════
+           SCAN HISTORY
+        ═══════════════════════════════ */
+        .history-list { margin-top: 4px; }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            border-bottom: 1px solid var(--border2);
+            font-size: 0.62rem;
+        }
+
+        .history-item:last-child { border-bottom: none; }
+
+        .h-target { color: var(--muted); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .h-module { color: var(--green); }
+
+        /* ═══════════════════════════════
+           RESULTS PANEL
+        ═══════════════════════════════ */
+        .result-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .result-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: 2px;
+            word-break: break-all;
+        }
+
+        .export-row { display: flex; gap: 8px; }
+
+        .exp-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            padding: 6px 12px;
+            border-radius: 3px;
+            text-decoration: none;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .exp-json { border: 1px solid var(--gold); color: var(--gold); }
+        .exp-pdf  { border: 1px solid var(--green); color: var(--green); }
+
+        /* Intel cards */
+        .intel-card {
+            background: var(--panel2);
+            border: 1px solid var(--border2);
+            border-left: 3px solid var(--border);
+            border-radius: 3px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            transition: border-left-color 0.2s;
+        }
+
+        .intel-card:hover { border-left-color: var(--blue); }
+
+        .ic-label {
+            font-size: 0.55rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .ic-value {
+            font-size: 0.85rem;
+            color: var(--text);
+            word-break: break-all;
+            line-height: 1.5;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .ic-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.58rem;
+            color: var(--blue);
+            border: 1px solid rgba(88,166,255,0.3);
+            padding: 4px 10px;
+            border-radius: 3px;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+
+        .ic-link:hover { background: var(--blue-dim); }
+
+        /* Empty state */
+        .empty-state {
+            height: 100%;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0.18;
+        }
+
+        .empty-icon { font-size: 3rem; margin-bottom: 14px; }
+        .empty-text {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            font-weight: 700;
+        }
+
+        /* ═══════════════════════════════
+           FEED PANEL
+        ═══════════════════════════════ */
+        .feed-label {
+            font-size: 0.58rem;
+            color: var(--blue);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border2);
+        }
+
+        #log-stream {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            line-height: 1.8;
+            color: var(--green);
+        }
+
+        #log-stream p { margin: 0; }
+
+        /* ═══════════════════════════════
+           LOADING OVERLAY
+        ═══════════════════════════════ */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(1,4,9,0.94);
+            z-index: 999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--border);
+            border-top-color: var(--blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-text {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: 4px;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .loading-sub {
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+        }
+
+        @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
     </style>
 </head>
 <body>
 
-    <div id="loading-overlay">
-        <div style="color: var(--blue); font-size: 1.2rem; letter-spacing: 4px; animation: pulse 1s infinite;">SCANNING_TARGET...</div>
+<div id="loading-overlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">SCANNING TARGET</div>
+    <div class="loading-sub">please wait...</div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="logo">NexusRecon</div>
+    <div class="header-right">
+        <span class="op-badge">{{ session['user'].upper() }}</span>
+        <a href="/admin" class="admin-btn">ADMIN</a>
+        <a href="/logout" class="logout-btn">LOGOUT</a>
     </div>
+</div>
 
-    <div class="app-container">
-        <header>
-            <div class="logo">NEXUS_RECON_V3</div>
-            <div class="operator-badge">OPERATOR: {{ session['user'].upper() }}</div>
-            <a href="/login" style="color: var(--red); font-size: 0.7rem; text-decoration: none; border: 1px solid var(--red); padding: 5px 10px; border-radius: 4px;">[ LOGOUT ]</a>
-        </header>
+<!-- MOBILE TABS -->
+<div class="mob-tabs">
+    <div class="mob-tab active" id="tab-scan-btn" onclick="switchTab('scan')">
+        Scan
+    </div>
+    <div class="mob-tab {% if result %}has-results{% endif %}" id="tab-res-btn" onclick="switchTab('results')">
+        <div class="tab-dot"></div>
+        Results
+    </div>
+</div>
 
-        <aside class="sidebar">
+<!-- LAYOUT -->
+<div class="layout">
+
+    <!-- LEFT: SCAN PANEL -->
+    <div class="tab-pane active" id="tab-scan">
+        <div class="panel" style="height:100%;">
+
             <form id="recon-form" method="POST" enctype="multipart/form-data">
-                <label style="font-size: 0.65rem; color: var(--blue); margin-bottom: 5px; display: block;">TARGET_IDENTIFIER</label>
-                <input type="text" id="target-box" name="target" placeholder="USER/IP/DOMAIN (Optional for file upload)"  autocomplete="off">
-                
-                <div style="margin-top: 10px; display: flex; justify-content: space-between;">
-                   <label id="file-upload-label" style="cursor: pointer; color: var(--gold); font-size: 0.6rem;">
-                       [ ATTACH_FILE ]
-                       <input type="file" id="metadata-file-input" name="metadata_file" accept="image/*" style="display:none;">
-                   </label>
-                   <button type="button" onclick="clearForm()" style="background:none; border:none; color:var(--red); font-size:0.6rem; cursor:pointer;">[ CLEAR_BUFFER ]</button>
+
+                <div class="sec-label">Target</div>
+                <input
+                    type="text"
+                    id="target-box"
+                    name="target"
+                    class="target-input"
+                    placeholder="Username / IP / Domain / Email"
+                    autocomplete="off">
+
+                <div class="form-row">
+                    <label class="attach-btn">
+                        [ ATTACH FILE ]
+                        <input type="file" id="file-input" name="metadata_file"
+                               accept="image/*" style="display:none;">
+                    </label>
+                    <button type="button" class="clear-btn" onclick="clearForm()">[ CLEAR ]</button>
                 </div>
-                
-                <div id="file-indicator">
+
+                <div class="file-pill" id="file-pill">
                     📎 <span id="file-name"></span>
                 </div>
 
-                <div class="module-list">
-                    <button type="submit" name="module" value="username" class="module-btn">Username</button>
-                    <button type="submit" name="module" value="email" class="module-btn">Email</button>
-                    <button type="submit" name="module" value="ip" class="module-btn">Network</button>
-                    <button type="submit" name="module" value="phone" class="module-btn">Phone</button>
-                    <button type="submit" name="module" value="whois" class="module-btn">WHOIS</button>
-                    <button type="submit" name="module" value="dns" class="module-btn">DNS</button>
-                    <button type="submit" name="module" value="dork" class="module-btn">Dorks</button>
-                    <button type="submit" name="module" value="metadata" class="module-btn">Metadata</button>
-                    
-                    <button type="submit" name="module" value="ssl" class="module-btn new">SSL/TLS</button>
-                    <button type="submit" name="module" value="headers" class="module-btn new">Headers</button>
-                    <button type="submit" name="module" value="subdomain" class="module-btn new">Subdomains</button>
-                    <button type="submit" name="module" value="shodan" class="module-btn new">Shodan</button>
+                <div class="sec-label" style="margin-top: 14px;">Modules</div>
+                <div class="module-grid">
+                    <button type="submit" name="module" value="username" class="mod-btn">Username</button>
+                    <button type="submit" name="module" value="email"    class="mod-btn">Email</button>
+                    <button type="submit" name="module" value="ip"       class="mod-btn">Network</button>
+                    <button type="submit" name="module" value="phone"    class="mod-btn">Phone</button>
+                    <button type="submit" name="module" value="whois"    class="mod-btn">WHOIS</button>
+                    <button type="submit" name="module" value="dns"      class="mod-btn">DNS</button>
+                    <button type="submit" name="module" value="dork"     class="mod-btn">Dorks</button>
+                    <button type="submit" name="module" value="metadata" class="mod-btn">Metadata</button>
+                    <button type="submit" name="module" value="ssl"      class="mod-btn adv"><span class="adv-tag">ADV</span>SSL/TLS</button>
+                    <button type="submit" name="module" value="headers"  class="mod-btn adv"><span class="adv-tag">ADV</span>Headers</button>
+                    <button type="submit" name="module" value="subdomain"class="mod-btn adv"><span class="adv-tag">ADV</span>Subdomains</button>
+                    <button type="submit" name="module" value="shodan"   class="mod-btn adv"><span class="adv-tag">ADV</span>Shodan</button>
                 </div>
+
             </form>
 
-            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
-                <label style="font-size: 0.65rem; color: var(--blue);">OPERATION_LOGS</label>
-                {% if history %}
+            {% if history %}
+            <div style="margin-top: 20px;">
+                <div class="sec-label">Recent Scans</div>
+                <div class="history-list">
                     {% for scan in history %}
-                        <div style="font-size: 0.65rem; padding: 8px 0; border-bottom: 1px solid #161b22; display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-muted);">{{ scan.target[:15] }}</span>
-                            <span style="color: var(--green);">{{ scan.module.upper() }}</span>
-                        </div>
+                    <div class="history-item">
+                        <span class="h-target">{{ scan.target[:20] }}</span>
+                        <span class="h-module">{{ scan.module.upper() }}</span>
+                    </div>
                     {% endfor %}
-                {% endif %}
+                </div>
             </div>
-        </aside>
-
-        <main class="main-content">
-            {% if result %}
-                <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--blue);">REPORT: {{ target_name }}</div>
-                    <div style="display: flex; gap: 8px;">
-                        <a href="/export/json" class="action-link" style="border-color: var(--gold); color: var(--gold);">JSON</a>
-                        <a href="/export/pdf" class="action-link" style="border-color: var(--green); color: var(--green);">EXPORT PDF</a>
-                    </div>
-                </div>
-
-                <div class="intel-grid">
-                    {% for item in result %}
-                    <div class="intel-card">
-                        <div style="font-size: 0.6rem; color: var(--blue); text-transform: uppercase; letter-spacing: 1px;">{{ item.label }}</div>
-                        <div style="font-size: 0.9rem; color: #fff; word-break: break-all; margin-top: 5px; font-family: 'Courier New', monospace;">{{ item.data }}</div>
-                        {% if item.url %}
-                            <a href="{{ item.url }}" target="_blank" class="action-link" style="display: inline-block; margin-top: 10px; font-size: 0.6rem;">OPEN SOURCE →</a>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.2;">
-                    <div style="font-size: 4rem;">📡</div>
-                    <div style="margin-top: 10px; letter-spacing: 5px; font-weight: bold;">AWAITING_DATA_STREAM</div>
-                </div>
             {% endif %}
-        </main>
 
-        <aside class="feed-sidebar">
-            <div style="border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; color: var(--blue); font-size: 0.7rem;">SYSTEM_LIVE_FEED</div>
-            <div id="log-stream" style="font-family: 'Courier New', monospace; line-height: 1.5;">
-                <p>> Nexus Recon Kernel v3.01.2</p>
-                <p>> Uplink: Secure</p>
-                <p>> Ready for input...</p>
-            </div>
-        </aside>
+        </div>
     </div>
 
-    <script>
-        // Handle file selection
-        document.getElementById('metadata-file-input').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            const indicator = document.getElementById('file-indicator');
-            const fileName = document.getElementById('file-name');
-            
-            if (file) {
-                fileName.textContent = file.name;
-                indicator.style.display = 'block';
-            } else {
-                indicator.style.display = 'none';
-            }
-        });
-        
-        // Clear form function
-        function clearForm() {
-    document.getElementById('target-box').value = '';
-    document.getElementById('metadata-file-input').value = '';
-    document.getElementById('file-indicator').style.display = 'none';
-}
+    <!-- MIDDLE: RESULTS PANEL -->
+    <div class="tab-pane" id="tab-results">
+        <div class="panel" style="height:100%;">
 
-        
-        // Form validation
-        document.getElementById('recon-form').onsubmit = function(e) {
-            const module = e.submitter.value;
-            const target = document.getElementById('target-box').value.trim();
-            const file = document.getElementById('metadata-file-input').files[0];
-            
-            // Metadata module only needs file
-            if (module === 'metadata') {
-                if (!file) {
-                    alert('⚠️ Please attach an image file for metadata analysis');
-                    e.preventDefault();
-                    return false;
-                }
-            } else {
-                // Other modules need target
-                if (!target) {
-                    alert('⚠️ Please enter a target identifier');
-                    e.preventDefault();
-                    return false;
-                }
-            }
-            
-            document.getElementById('loading-overlay').style.display = 'flex';
-        };
+            {% if result %}
+                <div class="result-bar">
+                    <div class="result-title">{{ target_name }}</div>
+                    <div class="export-row">
+                        <a href="/export/json" class="exp-btn exp-json">JSON</a>
+                        <a href="/export/pdf"  class="exp-btn exp-pdf">PDF</a>
+                    </div>
+                </div>
 
-        // Live feed animation
-        const stream = document.getElementById('log-stream');
+                {% for item in result %}
+                <div class="intel-card">
+                    <div class="ic-label">{{ item.label }}</div>
+                    <div class="ic-value">{{ item.data }}</div>
+                    {% if item.url %}
+                        <a href="{{ item.url }}" target="_blank" class="ic-link">Open Source →</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">📡</div>
+                    <div class="empty-text">Awaiting Target</div>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- RIGHT: LIVE FEED (desktop only) -->
+    <div class="feed-col">
+        <div class="feed-label">System Feed</div>
+        <div id="log-stream">
+            <p>> NexusRecon v3 online</p>
+            <p>> Uplink secured</p>
+            <p>> Ready for input...</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ── FILE INPUT ──
+    document.getElementById('file-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const pill = document.getElementById('file-pill');
+        if (file) {
+            document.getElementById('file-name').textContent = file.name;
+            pill.style.display = 'flex';
+        } else {
+            pill.style.display = 'none';
+        }
+    });
+
+    // ── CLEAR FORM ──
+    function clearForm() {
+        document.getElementById('target-box').value = '';
+        document.getElementById('file-input').value = '';
+        document.getElementById('file-pill').style.display = 'none';
+    }
+
+    // ── FORM VALIDATION ──
+    document.getElementById('recon-form').onsubmit = function(e) {
+        const module = e.submitter ? e.submitter.value : '';
+        const target = document.getElementById('target-box').value.trim();
+        const file   = document.getElementById('file-input').files[0];
+
+        if (module === 'metadata') {
+            if (!file) {
+                alert('Please attach an image file for metadata analysis.');
+                e.preventDefault();
+                return false;
+            }
+        } else {
+            if (!target) {
+                alert('Please enter a target identifier.');
+                e.preventDefault();
+                return false;
+            }
+        }
+
+        document.getElementById('loading-overlay').style.display = 'flex';
+
+        // On mobile switch to results tab
+        if (window.innerWidth <= 860) {
+            switchTab('results');
+        }
+    };
+
+    // ── MOBILE TAB SWITCHER ──
+    function switchTab(name) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.mob-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        document.getElementById('tab-' + name + '-btn').classList.add('active');
+    }
+
+    // Auto switch to results on mobile if results exist
+    {% if result %}
+    if (window.innerWidth <= 860) { switchTab('results'); }
+    {% endif %}
+
+    // ── LIVE FEED ──
+    const stream = document.getElementById('log-stream');
+    if (stream) {
+        const lines = [
+            '> Scanning packets...', '> Resolving DNS...',
+            '> Pinging target...', '> Metadata extracted.',
+            '> API handshake complete.', '> Analyzing headers...',
+            '> Enumerating subdomains...', '> OSINT query sent.',
+            '> Uplink stable.', '> Awaiting next target...'
+        ];
         setInterval(() => {
-            const logs = ["> Scanning packets...", "> Resolving DNS...", "> Pinging target...", "> Metadata extracted.", "> Bypassing firewall...", "> API Handshake...", "> Analyzing headers..."];
             const p = document.createElement('p');
-            p.textContent = logs[Math.floor(Math.random() * logs.length)];
-            p.style.opacity = "0.5";
-            p.style.fontSize = "0.65rem";
+            p.textContent = lines[Math.floor(Math.random() * lines.length)];
+            p.style.opacity = '0.45';
             stream.appendChild(p);
-            if(stream.children.length > 15) stream.removeChild(stream.firstChild);
+            if (stream.children.length > 18) stream.removeChild(stream.firstChild);
             stream.scrollTop = stream.scrollHeight;
-        }, 3000);
-    </script>
+        }, 2800);
+    }
+</script>
 </body>
 </html>
