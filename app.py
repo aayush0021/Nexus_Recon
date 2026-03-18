@@ -850,12 +850,15 @@ def admin():
         db.func.count(ScanLog.id).label('cnt')
     ).group_by(ScanLog.module).order_by(db.func.count(ScanLog.id).desc()).all()
 
+    admin_username = os.environ.get('ADMIN_USERNAME', '') or User.query.order_by(User.id).first().username
+
     return render_template('admin.html',
         users=users,
         logs=logs,
         total_users=total_users,
         total_scans=total_scans,
-        module_stats=module_stats
+        module_stats=module_stats,
+        admin_username=admin_username
     )
 
 
@@ -865,11 +868,10 @@ def delete_user(user_id):
         return redirect(url_for('login'))
     if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
-    # Prevent deleting yourself
-    current_user = User.query.filter_by(username=session['user']).first()
-    if current_user and current_user.id == user_id:
-        return redirect(url_for('admin'))
+    # Prevent deleting the admin account
     user_to_delete = User.query.get(user_id)
+    if user_to_delete and is_admin_user(user_to_delete.username):
+        return redirect(url_for('admin'))
     if user_to_delete:
         ScanLog.query.filter_by(user=user_to_delete.username).delete()
         db.session.delete(user_to_delete)
