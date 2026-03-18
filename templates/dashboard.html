@@ -40,9 +40,7 @@
             -webkit-box-shadow: 0 0 0px 1000px var(--panel2) inset !important;
         }
 
-        /* ═══════════════════════════════
-           HEADER
-        ═══════════════════════════════ */
+        /* ═══════ HEADER ═══════ */
         .header {
             height: var(--header-h);
             background: var(--panel);
@@ -66,11 +64,7 @@
             text-transform: uppercase;
         }
 
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+        .header-right { display: flex; align-items: center; gap: 10px; }
 
         .op-badge {
             font-size: 0.58rem;
@@ -82,7 +76,6 @@
             letter-spacing: 1px;
         }
 
-        /* Hide op-badge text on very small screens */
         @media (max-width: 380px) { .op-badge { display: none; } }
 
         .logout-btn {
@@ -99,7 +92,6 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Admin link — only visible if shown */
         .admin-btn {
             font-family: 'Share Tech Mono', monospace;
             font-size: 0.6rem;
@@ -114,9 +106,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* ═══════════════════════════════
-           DESKTOP 3-COLUMN LAYOUT
-        ═══════════════════════════════ */
+        /* ═══════ DESKTOP LAYOUT ═══════ */
         .layout {
             display: grid;
             grid-template-columns: 300px 1fr 240px;
@@ -141,12 +131,8 @@
             padding: 16px;
         }
 
-        /* ═══════════════════════════════
-           MOBILE LAYOUT (tabs)
-        ═══════════════════════════════ */
-        .mob-tabs {
-            display: none;
-        }
+        /* ═══════ MOBILE LAYOUT ═══════ */
+        .mob-tabs { display: none; }
 
         @media (max-width: 860px) {
             .layout {
@@ -185,20 +171,9 @@
                 gap: 6px;
             }
 
-            .mob-tab.active {
-                color: var(--blue);
-                border-bottom-color: var(--blue);
-            }
-
-            .mob-tab .tab-dot {
-                width: 5px; height: 5px;
-                border-radius: 50%;
-                background: var(--green);
-                display: none;
-            }
-
+            .mob-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+            .mob-tab .tab-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); display: none; }
             .mob-tab.has-results .tab-dot { display: block; }
-
             .tab-pane { display: none; }
             .tab-pane.active {
                 display: block;
@@ -207,13 +182,9 @@
             }
         }
 
-        @media (min-width: 861px) {
-            .tab-pane { display: block !important; }
-        }
+        @media (min-width: 861px) { .tab-pane { display: block !important; } }
 
-        /* ═══════════════════════════════
-           SECTION LABELS
-        ═══════════════════════════════ */
+        /* ═══════ SECTION LABELS ═══════ */
         .sec-label {
             font-size: 0.58rem;
             color: var(--muted);
@@ -232,9 +203,7 @@
             background: var(--border2);
         }
 
-        /* ═══════════════════════════════
-           TARGET INPUT
-        ═══════════════════════════════ */
+        /* ═══════ TARGET INPUT ═══════ */
         .target-input {
             width: 100%;
             background: var(--panel2);
@@ -250,34 +219,72 @@
             -webkit-appearance: none;
         }
 
-        .target-input:focus {
-            background: rgba(88,166,255,0.04);
-            border-color: var(--blue);
-        }
-
+        .target-input:focus { background: rgba(88,166,255,0.04); }
         .target-input::placeholder { color: var(--muted); font-size: 0.75rem; }
 
-        /* ═══════════════════════════════
-           FORM ACTIONS ROW
-        ═══════════════════════════════ */
+        /* ═══════ PHONE INPUT WITH COUNTRY CODE ═══════ */
+        .phone-row {
+            display: none;
+            gap: 6px;
+            margin-top: 10px;
+            align-items: stretch;
+        }
+
+        .phone-row.visible { display: flex; }
+
+        .country-select {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--gold);
+            color: var(--gold);
+            padding: 10px 8px;
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            outline: none;
+            cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+            flex-shrink: 0;
+            width: 110px;
+        }
+
+        .country-select option { background: var(--panel2); color: var(--text); }
+
+        .phone-number-input {
+            flex: 1;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--gold);
+            color: var(--gold);
+            padding: 10px 12px;
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .phone-number-input::placeholder { color: var(--muted); font-size: 0.75rem; }
+        .phone-number-input:focus { background: rgba(210,153,34,0.04); }
+
+        .phone-hint {
+            font-size: 0.58rem;
+            color: var(--muted);
+            margin-top: 5px;
+            letter-spacing: 0.5px;
+            display: none;
+        }
+
+        .phone-hint.visible { display: block; }
+
+        /* ═══════ FORM ACTIONS ═══════ */
         .form-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-top: 10px;
             margin-bottom: 6px;
-        }
-
-        .attach-btn {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.6rem;
-            color: var(--gold);
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 4px 0;
-            letter-spacing: 1px;
-            -webkit-tap-highlight-color: transparent;
         }
 
         .clear-btn {
@@ -292,23 +299,65 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        .file-pill {
+        /* ═══════ METADATA UPLOAD ZONE ═══════ */
+        .upload-zone {
             display: none;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 10px;
-            background: rgba(88,166,255,0.07);
-            border: 1px solid rgba(88,166,255,0.2);
-            border-radius: 3px;
-            font-size: 0.62rem;
-            color: var(--blue);
-            margin-bottom: 10px;
-            word-break: break-all;
+            margin-top: 10px;
+            border: 1px dashed rgba(210,153,34,0.4);
+            border-radius: 4px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            background: rgba(210,153,34,0.03);
+            position: relative;
         }
 
-        /* ═══════════════════════════════
-           MODULE GRID
-        ═══════════════════════════════ */
+        .upload-zone.visible { display: block; }
+        .upload-zone:hover { border-color: var(--gold); background: rgba(210,153,34,0.06); }
+        .upload-zone.has-file { border-color: var(--green); background: rgba(63,185,80,0.04); border-style: solid; }
+
+        .upload-icon { font-size: 1.6rem; margin-bottom: 6px; }
+
+        .upload-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+
+        .upload-zone.has-file .upload-title { color: var(--green); }
+
+        .upload-sub {
+            font-size: 0.58rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .upload-file-name {
+            font-size: 0.65rem;
+            color: var(--green);
+            margin-top: 6px;
+            word-break: break-all;
+            display: none;
+        }
+
+        .upload-zone.has-file .upload-file-name { display: block; }
+        .upload-zone.has-file .upload-sub { display: none; }
+
+        /* Hidden file input inside upload zone */
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ═══════ MODULE GRID ═══════ */
         .module-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -340,14 +389,30 @@
             color: var(--blue);
         }
 
-        .mod-btn.adv {
-            border-color: rgba(210,153,34,0.25);
-        }
-
+        .mod-btn.adv { border-color: rgba(210,153,34,0.25); }
         .mod-btn.adv:hover, .mod-btn.adv:active {
             border-color: var(--gold);
             color: var(--gold);
             background: rgba(210,153,34,0.06);
+        }
+
+        /* Highlight active module */
+        .mod-btn.active-module {
+            border-color: var(--blue) !important;
+            background: rgba(88,166,255,0.1) !important;
+            color: var(--blue) !important;
+        }
+
+        .mod-btn[value="phone"].active-module {
+            border-color: var(--gold) !important;
+            background: rgba(210,153,34,0.1) !important;
+            color: var(--gold) !important;
+        }
+
+        .mod-btn[value="metadata"].active-module {
+            border-color: var(--gold) !important;
+            background: rgba(210,153,34,0.1) !important;
+            color: var(--gold) !important;
         }
 
         .adv-tag {
@@ -362,9 +427,7 @@
             letter-spacing: 0;
         }
 
-        /* ═══════════════════════════════
-           SCAN HISTORY
-        ═══════════════════════════════ */
+        /* ═══════ SCAN HISTORY ═══════ */
         .history-list { margin-top: 4px; }
 
         .history-item {
@@ -377,13 +440,10 @@
         }
 
         .history-item:last-child { border-bottom: none; }
-
         .h-target { color: var(--muted); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .h-module { color: var(--green); }
 
-        /* ═══════════════════════════════
-           RESULTS PANEL
-        ═══════════════════════════════ */
+        /* ═══════ RESULTS ═══════ */
         .result-bar {
             display: flex;
             justify-content: space-between;
@@ -417,7 +477,6 @@
         .exp-json { border: 1px solid var(--gold); color: var(--gold); }
         .exp-pdf  { border: 1px solid var(--green); color: var(--green); }
 
-        /* Intel cards */
         .intel-card {
             background: var(--panel2);
             border: 1px solid var(--border2);
@@ -460,7 +519,6 @@
 
         .ic-link:hover { background: var(--blue-dim); }
 
-        /* Empty state */
         .empty-state {
             height: 100%;
             min-height: 300px;
@@ -480,9 +538,7 @@
             font-weight: 700;
         }
 
-        /* ═══════════════════════════════
-           FEED PANEL
-        ═══════════════════════════════ */
+        /* ═══════ FEED ═══════ */
         .feed-label {
             font-size: 0.58rem;
             color: var(--blue);
@@ -502,9 +558,7 @@
 
         #log-stream p { margin: 0; }
 
-        /* ═══════════════════════════════
-           LOADING OVERLAY
-        ═══════════════════════════════ */
+        /* ═══════ LOADING OVERLAY ═══════ */
         #loading-overlay {
             display: none;
             position: fixed;
@@ -537,11 +591,7 @@
             animation: pulse 1.2s ease-in-out infinite;
         }
 
-        .loading-sub {
-            font-size: 0.6rem;
-            color: var(--muted);
-            letter-spacing: 2px;
-        }
+        .loading-sub { font-size: 0.6rem; color: var(--muted); letter-spacing: 2px; }
 
         @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
     </style>
@@ -566,9 +616,7 @@
 
 <!-- MOBILE TABS -->
 <div class="mob-tabs">
-    <div class="mob-tab active" id="tab-scan-btn" onclick="switchTab('scan')">
-        Scan
-    </div>
+    <div class="mob-tab active" id="tab-scan-btn" onclick="switchTab('scan')">Scan</div>
     <div class="mob-tab {% if result %}has-results{% endif %}" id="tab-res-btn" onclick="switchTab('results')">
         <div class="tab-dot"></div>
         Results
@@ -584,42 +632,102 @@
 
             <form id="recon-form" method="POST" enctype="multipart/form-data">
 
-                <div class="sec-label">Target</div>
-                <input
-                    type="text"
-                    id="target-box"
-                    name="target"
-                    class="target-input"
-                    placeholder="Username / IP / Domain / Email"
-                    autocomplete="off">
+                <!-- Main target input (hidden when phone or metadata is active) -->
+                <div id="target-section">
+                    <div class="sec-label">Target</div>
+                    <input
+                        type="text"
+                        id="target-box"
+                        name="target"
+                        class="target-input"
+                        placeholder="Username / IP / Domain / Email"
+                        autocomplete="off">
+                </div>
 
-                <div class="form-row">
-                    <label class="attach-btn">
-                        [ ATTACH FILE ]
-                        <input type="file" id="file-input" name="metadata_file"
-                               accept="image/*" style="display:none;">
-                    </label>
+                <!-- Phone input (shown when Phone module is clicked) -->
+                <div id="phone-section" style="display:none;">
+                    <div class="sec-label">Phone Number</div>
+                    <div class="phone-row visible">
+                        <select class="country-select" id="country-code">
+                            <option value="+91">🇮🇳 +91</option>
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                            <option value="+971">🇦🇪 +971</option>
+                            <option value="+92">🇵🇰 +92</option>
+                            <option value="+880">🇧🇩 +880</option>
+                            <option value="+61">🇦🇺 +61</option>
+                            <option value="+49">🇩🇪 +49</option>
+                            <option value="+33">🇫🇷 +33</option>
+                            <option value="+86">🇨🇳 +86</option>
+                            <option value="+81">🇯🇵 +81</option>
+                            <option value="+82">🇰🇷 +82</option>
+                            <option value="+55">🇧🇷 +55</option>
+                            <option value="+7">🇷🇺 +7</option>
+                            <option value="+27">🇿🇦 +27</option>
+                            <option value="+234">🇳🇬 +234</option>
+                            <option value="+20">🇪🇬 +20</option>
+                            <option value="+62">🇮🇩 +62</option>
+                            <option value="+60">🇲🇾 +60</option>
+                            <option value="+65">🇸🇬 +65</option>
+                            <option value="+966">🇸🇦 +966</option>
+                            <option value="+90">🇹🇷 +90</option>
+                            <option value="+39">🇮🇹 +39</option>
+                            <option value="+34">🇪🇸 +34</option>
+                            <option value="+31">🇳🇱 +31</option>
+                        </select>
+                        <input
+                            type="tel"
+                            id="phone-number-input"
+                            class="phone-number-input"
+                            placeholder="9876543210"
+                            autocomplete="off">
+                    </div>
+                    <div class="phone-hint visible">
+                        Select country code, then enter number without leading 0
+                    </div>
+                </div>
+
+                <!-- Metadata upload zone (shown when Metadata module is clicked) -->
+                <div id="metadata-section" style="display:none;">
+                    <div class="sec-label">Image File</div>
+                    <div class="upload-zone" id="upload-zone">
+                        <input type="file" id="file-input" name="metadata_file" accept="image/*">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-title">DROP IMAGE HERE</div>
+                        <div class="upload-sub">
+                            Tap to browse or drag &amp; drop<br>
+                            <span style="color:var(--gold);font-size:0.55rem">JPG · PNG · TIFF · HEIC supported</span><br>
+                            <span style="font-size:0.55rem;margin-top:4px;display:block">Extracts hidden EXIF data: GPS location, device info, timestamps</span>
+                        </div>
+                        <div class="upload-file-name" id="upload-file-name"></div>
+                    </div>
+                </div>
+
+                <!-- Hidden input that carries the combined phone value -->
+                <input type="hidden" id="target-hidden" name="target" value="">
+
+                <!-- Form action row -->
+                <div class="form-row" style="margin-top:12px;">
+                    <span style="font-size:0.58rem;color:var(--muted);letter-spacing:1px;">
+                        Select a module below
+                    </span>
                     <button type="button" class="clear-btn" onclick="clearForm()">[ CLEAR ]</button>
                 </div>
 
-                <div class="file-pill" id="file-pill">
-                    📎 <span id="file-name"></span>
-                </div>
-
-                <div class="sec-label" style="margin-top: 14px;">Modules</div>
+                <div class="sec-label" style="margin-top: 8px;">Modules</div>
                 <div class="module-grid">
-                    <button type="submit" name="module" value="username" class="mod-btn">Username</button>
-                    <button type="submit" name="module" value="email"    class="mod-btn">Email</button>
-                    <button type="submit" name="module" value="ip"       class="mod-btn">Network</button>
-                    <button type="submit" name="module" value="phone"    class="mod-btn">Phone</button>
-                    <button type="submit" name="module" value="whois"    class="mod-btn">WHOIS</button>
-                    <button type="submit" name="module" value="dns"      class="mod-btn">DNS</button>
-                    <button type="submit" name="module" value="dork"     class="mod-btn">Dorks</button>
-                    <button type="submit" name="module" value="metadata" class="mod-btn">Metadata</button>
-                    <button type="submit" name="module" value="ssl"      class="mod-btn adv"><span class="adv-tag">ADV</span>SSL/TLS</button>
-                    <button type="submit" name="module" value="headers"  class="mod-btn adv"><span class="adv-tag">ADV</span>Headers</button>
-                    <button type="submit" name="module" value="subdomain"class="mod-btn adv"><span class="adv-tag">ADV</span>Subdomains</button>
-                    <button type="submit" name="module" value="shodan"   class="mod-btn adv"><span class="adv-tag">ADV</span>Shodan</button>
+                    <button type="submit" name="module" value="username"  class="mod-btn" onclick="setModule('username')">Username</button>
+                    <button type="submit" name="module" value="email"     class="mod-btn" onclick="setModule('email')">Email</button>
+                    <button type="submit" name="module" value="ip"        class="mod-btn" onclick="setModule('ip')">Network</button>
+                    <button type="submit" name="module" value="phone"     class="mod-btn" onclick="setModule('phone')">Phone</button>
+                    <button type="submit" name="module" value="whois"     class="mod-btn" onclick="setModule('whois')">WHOIS</button>
+                    <button type="submit" name="module" value="dns"       class="mod-btn" onclick="setModule('dns')">DNS</button>
+                    <button type="submit" name="module" value="dork"      class="mod-btn" onclick="setModule('dork')">Dorks</button>
+                    <button type="submit" name="module" value="metadata"  class="mod-btn" onclick="setModule('metadata')">Metadata</button>
+                    <button type="submit" name="module" value="ssl"       class="mod-btn adv" onclick="setModule('ssl')"><span class="adv-tag">ADV</span>SSL/TLS</button>
+                    <button type="submit" name="module" value="headers"   class="mod-btn adv" onclick="setModule('headers')"><span class="adv-tag">ADV</span>Headers</button>
+                    <button type="submit" name="module" value="subdomain" class="mod-btn adv" onclick="setModule('subdomain')"><span class="adv-tag">ADV</span>Subdomains</button>
+                    <button type="submit" name="module" value="shodan"    class="mod-btn adv" onclick="setModule('shodan')"><span class="adv-tag">ADV</span>Shodan</button>
                 </div>
 
             </form>
@@ -659,7 +767,7 @@
                     <div class="ic-label">{{ item.label }}</div>
                     <div class="ic-value">{{ item.data }}</div>
                     {% if item.url %}
-                        <a href="{{ item.url }}" target="_blank" class="ic-link">Open Source →</a>
+                        <a href="{{ item.url }}" target="_blank" class="ic-link">Open →</a>
                     {% endif %}
                 </div>
                 {% endfor %}
@@ -687,48 +795,124 @@
 </div>
 
 <script>
+    let activeModule = '';
+
+    // ── MODULE SWITCHER ──
+    // Shows/hides the right input section based on selected module
+    function setModule(mod) {
+        activeModule = mod;
+
+        // Reset all highlights
+        document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('active-module'));
+        const clicked = document.querySelector(`.mod-btn[value="${mod}"]`);
+        if (clicked) clicked.classList.add('active-module');
+
+        // Hide all sections first
+        document.getElementById('target-section').style.display  = 'none';
+        document.getElementById('phone-section').style.display   = 'none';
+        document.getElementById('metadata-section').style.display = 'none';
+
+        if (mod === 'phone') {
+            document.getElementById('phone-section').style.display = 'block';
+        } else if (mod === 'metadata') {
+            document.getElementById('metadata-section').style.display = 'block';
+        } else {
+            document.getElementById('target-section').style.display = 'block';
+            document.getElementById('target-box').focus();
+        }
+    }
+
+    // Show target section by default
+    document.getElementById('target-section').style.display = 'block';
+
     // ── FILE INPUT ──
     document.getElementById('file-input').addEventListener('change', function(e) {
         const file = e.target.files[0];
-        const pill = document.getElementById('file-pill');
+        const zone = document.getElementById('upload-zone');
+        const name = document.getElementById('upload-file-name');
         if (file) {
-            document.getElementById('file-name').textContent = file.name;
-            pill.style.display = 'flex';
+            zone.classList.add('has-file');
+            name.textContent = '✓ ' + file.name;
+            document.querySelector('.upload-icon').textContent = '✅';
+            document.querySelector('.upload-title').textContent = 'FILE READY';
         } else {
-            pill.style.display = 'none';
+            zone.classList.remove('has-file');
+            document.querySelector('.upload-icon').textContent = '📁';
+            document.querySelector('.upload-title').textContent = 'DROP IMAGE HERE';
         }
+    });
+
+    // Drag and drop visual feedback
+    const uploadZone = document.getElementById('upload-zone');
+    uploadZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        uploadZone.style.borderColor = 'var(--gold)';
+        uploadZone.style.background  = 'rgba(210,153,34,0.08)';
+    });
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.style.borderColor = '';
+        uploadZone.style.background  = '';
+    });
+    uploadZone.addEventListener('drop', e => {
+        uploadZone.style.borderColor = '';
+        uploadZone.style.background  = '';
     });
 
     // ── CLEAR FORM ──
     function clearForm() {
-        document.getElementById('target-box').value = '';
-        document.getElementById('file-input').value = '';
-        document.getElementById('file-pill').style.display = 'none';
+        document.getElementById('target-box').value        = '';
+        document.getElementById('phone-number-input').value = '';
+        document.getElementById('file-input').value         = '';
+        document.getElementById('upload-zone').classList.remove('has-file');
+        document.querySelector('.upload-icon').textContent  = '📁';
+        document.querySelector('.upload-title').textContent = 'DROP IMAGE HERE';
+        document.getElementById('upload-file-name').textContent = '';
+        document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('active-module'));
+        activeModule = '';
+        // Reset to default view
+        document.getElementById('target-section').style.display   = 'block';
+        document.getElementById('phone-section').style.display    = 'none';
+        document.getElementById('metadata-section').style.display = 'none';
     }
 
     // ── FORM VALIDATION ──
     document.getElementById('recon-form').onsubmit = function(e) {
-        const module = e.submitter ? e.submitter.value : '';
-        const target = document.getElementById('target-box').value.trim();
-        const file   = document.getElementById('file-input').files[0];
+        const module = e.submitter ? e.submitter.value : activeModule;
 
         if (module === 'metadata') {
+            const file = document.getElementById('file-input').files[0];
             if (!file) {
-                alert('Please attach an image file for metadata analysis.');
+                alert('Please select an image file first by clicking the upload zone.');
                 e.preventDefault();
                 return false;
             }
+        } else if (module === 'phone') {
+            // Combine country code + number into the hidden target field
+            const code   = document.getElementById('country-code').value;
+            const number = document.getElementById('phone-number-input').value.trim();
+            if (!number) {
+                alert('Please enter a phone number.');
+                e.preventDefault();
+                return false;
+            }
+            // Strip leading 0 from local number if present
+            const cleaned = number.replace(/^0+/, '');
+            document.getElementById('target-hidden').value = code + cleaned;
+            // Disable the visible target input so it doesn't send empty
+            document.getElementById('target-box').disabled = true;
         } else {
+            const target = document.getElementById('target-box').value.trim();
             if (!target) {
                 alert('Please enter a target identifier.');
                 e.preventDefault();
                 return false;
             }
+            document.getElementById('target-hidden').value = target;
+            document.getElementById('target-box').disabled = true;
         }
 
         document.getElementById('loading-overlay').style.display = 'flex';
 
-        // On mobile switch to results tab
         if (window.innerWidth <= 860) {
             switchTab('results');
         }
@@ -742,7 +926,6 @@
         document.getElementById('tab-' + name + '-btn').classList.add('active');
     }
 
-    // Auto switch to results on mobile if results exist
     {% if result %}
     if (window.innerWidth <= 860) { switchTab('results'); }
     {% endif %}
