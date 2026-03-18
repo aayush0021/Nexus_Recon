@@ -305,15 +305,17 @@
             margin-top: 10px;
             border: 1px dashed rgba(210,153,34,0.4);
             border-radius: 4px;
-            padding: 16px 12px;
+            padding: 20px 12px;
             text-align: center;
             cursor: pointer;
             transition: border-color 0.2s, background 0.2s;
             background: rgba(210,153,34,0.03);
             position: relative;
+            min-height: 140px;
+            overflow: hidden;
         }
 
-        .upload-zone.visible { display: block; }
+        .upload-zone.visible { display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .upload-zone:hover { border-color: var(--gold); background: rgba(210,153,34,0.06); }
         .upload-zone.has-file { border-color: var(--green); background: rgba(63,185,80,0.04); border-style: solid; }
 
@@ -350,11 +352,14 @@
         /* Hidden file input inside upload zone */
         .upload-zone input[type="file"] {
             position: absolute;
-            inset: 0;
-            opacity: 0;
-            cursor: pointer;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 100px;
         }
 
         /* ═══════ MODULE GRID ═══════ */
@@ -690,7 +695,7 @@
                 <!-- Metadata upload zone (shown when Metadata module is clicked) -->
                 <div id="metadata-section" style="display:none;">
                     <div class="sec-label">Image File</div>
-                    <div class="upload-zone" id="upload-zone">
+                    <div class="upload-zone visible" id="upload-zone">
                         <input type="file" id="file-input" name="metadata_file" accept="image/*">
                         <div class="upload-icon">📁</div>
                         <div class="upload-title">DROP IMAGE HERE</div>
@@ -816,6 +821,7 @@
             document.getElementById('phone-section').style.display = 'block';
         } else if (mod === 'metadata') {
             document.getElementById('metadata-section').style.display = 'block';
+            document.getElementById('upload-zone').classList.add('visible');
         } else {
             document.getElementById('target-section').style.display = 'block';
             document.getElementById('target-box').focus();
