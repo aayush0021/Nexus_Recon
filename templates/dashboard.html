@@ -240,10 +240,15 @@
         
         // Clear form function
         function clearForm() {
-            document.getElementById('target-box').value = '';
-            document.getElementById('metadata-file-input').value = '';
-            document.getElementById('file-indicator').style.display = 'none';
-        }
+    document.getElementById('target-box').value = '';
+    document.getElementById('metadata-file-input').value = '';
+    document.getElementById('file-indicator').style.display = 'none';
+}
+
+// Clear input on every page load — stops browser restoring old value on refresh
+window.onload = function() {
+    document.getElementById('target-box').value = '';
+}
         
         // Form validation
         document.getElementById('recon-form').onsubmit = function(e) {
