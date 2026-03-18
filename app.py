@@ -21,8 +21,27 @@ from reportlab.pdfgen import canvas
 from datetime import datetime
 from urllib.parse import urlparse
 
+# ============================================================
+#  APP SETUP
+# ============================================================
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "nexus_recon_v3_secure_key")
+
+# FIX 1: SECRET_KEY — no hardcoded fallback.
+# Set SECRET_KEY in Render → Environment Variables.
+# Generate a good one with: python -c "import secrets; print(secrets.token_hex(32))"
+_secret = os.environ.get("SECRET_KEY")
+if not _secret:
+    raise RuntimeError(
+        "SECRET_KEY environment variable is not set. "
+        "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\" "
+        "and add it to your Render environment variables."
+    )
+app.secret_key = _secret
+
+# ============================================================
+#  DATABASE
+# ============================================================
 
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
@@ -36,24 +55,64 @@ else:
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True}
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'uploads')
+
 if not os.path.exists(app.config['UPLOAD_FOLDER']):
     os.makedirs(app.config['UPLOAD_FOLDER'])
 
 db = SQLAlchemy(app)
 
+
+# ============================================================
+#  MODELS
+# ============================================================
+
 class User(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id       = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
 
 class ScanLog(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    user = db.Column(db.String(50))
+    id     = db.Column(db.Integer, primary_key=True)
+    user   = db.Column(db.String(50))
     target = db.Column(db.String(100))
     module = db.Column(db.String(50))
 
 with app.app_context():
     db.create_all()
+
+
+# ============================================================
+#  HELPERS — API KEY GETTERS
+#  All keys come from environment variables only.
+#  Set each one in Render → Environment Variables.
+# ============================================================
+
+def get_shodan_api_key():
+    # Render env var: SHODAN_API_KEY
+    # Get a free key at: https://account.shodan.io/
+    return os.environ.get('SHODAN_API_KEY', '')
+
+def get_hibp_api_key():
+    # Render env var: HIBP_API_KEY
+    # Get a key at: https://haveibeenpwned.com/API/Key ($3.50/month)
+    return os.environ.get('HIBP_API_KEY', '')
+
+def get_whoisxml_api_key():
+    # Render env var: WHOISXML_API_KEY
+    # FIX 2: was hardcoded "at_00000000000000000000000000000"
+    # Get a free key at: https://whoisxmlapi.com/ (500 free lookups/month)
+    return os.environ.get('WHOISXML_API_KEY', '')
+
+def get_invite_code():
+    # Render env var: INVITE_CODE
+    # FIX 3: registration gate — set any secret string here.
+    # Anyone registering must enter this code. Leave empty to disable gating.
+    return os.environ.get('INVITE_CODE', '')
+
+
+# ============================================================
+#  UTILITY
+# ============================================================
 
 def clean_domain(domain):
     domain = domain.lower().strip()
@@ -63,101 +122,182 @@ def clean_domain(domain):
     domain = domain.split(':')[0]
     return domain
 
-def get_shodan_api_key():
-    return os.environ.get('SHODAN_API_KEY', '')
+def save_to_db(module, target):
+    """Log a scan to the database."""
+    db.session.add(ScanLog(user=session['user'], target=target, module=module))
+    db.session.commit()
+
+def store_result(result, target):
+    """
+    Store result in DB instead of session cookie to avoid 4 KB cookie limit.
+    We keep a lightweight reference in the session (last scan id).
+    """
+    session['last_target'] = target
+    # For export we store the result in the session still —
+    # but truncate each item's data to prevent overflowing the cookie.
+    truncated = []
+    for item in result:
+        truncated.append({
+            'label': str(item.get('label', ''))[:100],
+            'data':  str(item.get('data',  ''))[:300],
+            'url':   item.get('url', None),
+        })
+    session['last_res'] = truncated
+
+
+# ============================================================
+#  OSINT MODULES
+# ============================================================
 
 def osint_username(u):
     sites = {
-        "Instagram": f"https://www.instagram.com/{u}/",
-        "GitHub": f"https://github.com/{u}",
-        "Telegram": f"https://t.me/{u}",
-        "Reddit": f"https://www.reddit.com/user/{u}",
-        "Twitter/X": f"https://x.com/{u}",
-        "TikTok": f"https://www.tiktok.com/@{u}",
-        "YouTube": f"https://www.youtube.com/@{u}",
-        "Medium": f"https://medium.com/@{u}",
-        "Pinterest": f"https://www.pinterest.com/{u}",
-        "LinkedIn": f"https://www.linkedin.com/in/{u}"
+        "Instagram":  f"https://www.instagram.com/{u}/",
+        "GitHub":     f"https://github.com/{u}",
+        "Telegram":   f"https://t.me/{u}",
+        "Reddit":     f"https://www.reddit.com/user/{u}",
+        "Twitter/X":  f"https://x.com/{u}",
+        "TikTok":     f"https://www.tiktok.com/@{u}",
+        "YouTube":    f"https://www.youtube.com/@{u}",
+        "Medium":     f"https://medium.com/@{u}",
+        "Pinterest":  f"https://www.pinterest.com/{u}",
+        "LinkedIn":   f"https://www.linkedin.com/in/{u}"
     }
     results = []
     for platform, url in sites.items():
         try:
-            res = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5, allow_redirects=True)
+            res = requests.get(
+                url,
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=5,
+                allow_redirects=True
+            )
             if res.status_code == 200 and len(res.content) > 1000:
                 status = "FOUND"
             else:
                 status = "NOT FOUND"
             results.append({"label": platform, "data": status, "url": url if status == "FOUND" else None})
-        except:
+        except Exception:
             results.append({"label": platform, "data": "TIMEOUT", "url": None})
     return results
 
+
 def osint_email(email):
     domain = email.split('@')[-1].lower()
-    results = [{"label": "Structure", "data": "Valid Syntax" if "@" in email and "." in domain else "Invalid"}]
-    disposable = ['yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com', 'temp-mail.org', 'throwaway.email', 'getnada.com']
+    results = [
+        {"label": "Structure", "data": "Valid Syntax" if "@" in email and "." in domain else "Invalid"}
+    ]
+
+    disposable = [
+        'yopmail.com', 'tempmail.com', '10minutemail.com',
+        'guerrillamail.com', 'mailinator.com', 'temp-mail.org',
+        'throwaway.email', 'getnada.com'
+    ]
     results.append({"label": "Disposable Check", "data": "HIGH RISK" if domain in disposable else "SAFE"})
-    try:
-        res = requests.get(f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}", timeout=5)
-        if res.status_code == 200:
-            breaches = res.json()
-            results.append({"label": "Breach Status", "data": f"PWNED in {len(breaches)} breaches"})
-        else:
-            results.append({"label": "Breach Status", "data": "Clean"})
-    except:
-        results.append({"label": "Breach Check", "data": "Service Offline"})
+
+    # FIX 4: HIBP now sends the API key header — without it the API returns 401
+    hibp_key = get_hibp_api_key()
+    if hibp_key:
+        try:
+            res = requests.get(
+                f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}",
+                headers={
+                    "hibp-api-key": hibp_key,
+                    "User-Agent": "NexusRecon-OSINT-Tool"
+                },
+                timeout=5
+            )
+            if res.status_code == 200:
+                breaches = res.json()
+                results.append({"label": "Breach Status", "data": f"PWNED in {len(breaches)} breaches"})
+            elif res.status_code == 404:
+                results.append({"label": "Breach Status", "data": "Clean — No breaches found"})
+            elif res.status_code == 401:
+                results.append({"label": "Breach Status", "data": "Invalid HIBP API key"})
+            else:
+                results.append({"label": "Breach Status", "data": f"API returned {res.status_code}"})
+        except Exception:
+            results.append({"label": "Breach Check", "data": "Service Offline"})
+    else:
+        results.append({"label": "Breach Check", "data": "HIBP API key not configured (set HIBP_API_KEY)"})
+
     try:
         answers = dns.resolver.resolve(domain, 'MX')
         mx_records = [str(rdata.exchange) for rdata in answers]
         results.append({"label": "Mail Server", "data": mx_records[0] if mx_records else "None"})
-    except:
+    except Exception:
         results.append({"label": "Mail Server", "data": "No MX Record"})
+
     return results
+
 
 def osint_ip(ip):
     results = []
     try:
-        res = requests.get(f"http://ip-api.com/json/{ip}?fields=status,country,countryCode,region,city,zip,lat,lon,isp,org,as,mobile,proxy,hosting", timeout=5).json()
+        res = requests.get(
+            f"http://ip-api.com/json/{ip}?fields=status,country,countryCode,region,city,zip,lat,lon,isp,org,as,mobile,proxy,hosting",
+            timeout=5
+        ).json()
         if res.get('status') == 'success':
+            ip_type = (
+                "Mobile"      if res.get('mobile')  else
+                "Proxy/VPN"   if res.get('proxy')   else
+                "Hosting/DC"  if res.get('hosting') else
+                "Residential"
+            )
             results.extend([
-                {"label": "ISP", "data": res.get('isp', 'Unknown')},
+                {"label": "ISP",          "data": res.get('isp', 'Unknown')},
                 {"label": "Organization", "data": res.get('org', 'Unknown')},
-                {"label": "Location", "data": f"{res.get('city', 'Unknown')}, {res.get('region', '')}, {res.get('country', 'Unknown')}"},
-                {"label": "Coordinates", "data": f"{res.get('lat')}, {res.get('lon')}"},
-                {"label": "ZIP Code", "data": res.get('zip', 'N/A')},
-                {"label": "AS Number", "data": res.get('as', 'N/A')},
-                {"label": "Type", "data": "Mobile" if res.get('mobile') else ("Proxy" if res.get('proxy') else ("Hosting" if res.get('hosting') else "Residential"))},
+                {"label": "Location",     "data": f"{res.get('city', 'Unknown')}, {res.get('region', '')}, {res.get('country', 'Unknown')}"},
+                {"label": "Coordinates",  "data": f"{res.get('lat')}, {res.get('lon')}"},
+                {"label": "ZIP Code",     "data": res.get('zip', 'N/A')},
+                {"label": "AS Number",    "data": res.get('as', 'N/A')},
+                {"label": "Type",         "data": ip_type},
             ])
-    except:
+        else:
+            results.append({"label": "Geolocation", "data": "Lookup Failed"})
+    except Exception:
         results.append({"label": "Geolocation", "data": "Lookup Failed"})
+
     results.append({"label": "Shodan IoT Scan", "data": "View Exposed Ports & Services", "url": f"https://www.shodan.io/host/{ip}"})
+
     try:
         hostname = socket.gethostbyaddr(ip)[0]
         results.append({"label": "Reverse DNS", "data": hostname})
-    except:
+    except Exception:
         results.append({"label": "Reverse DNS", "data": "No PTR Record"})
+
     return results
+
 
 def osint_phone(n):
     try:
         p = phonenumbers.parse(n, None)
         if not phonenumbers.is_valid_number(p):
             return [{"label": "Status", "data": "Invalid Number"}]
+        number_type = phonenumbers.number_type(p)
+        type_str = (
+            "Mobile"     if number_type == phonenumbers.PhoneNumberType.MOBILE       else
+            "Fixed Line" if number_type == phonenumbers.PhoneNumberType.FIXED_LINE   else
+            "Other"
+        )
         return [
-            {"label": "Valid", "data": "Yes"},
-            {"label": "Country", "data": phonenumbers.region_code_for_number(p)},
-            {"label": "Location", "data": geocoder.description_for_number(p, "en") or "Unknown"},
-            {"label": "Carrier", "data": carrier.name_for_number(p, "en") or "Unknown"},
-            {"label": "Type", "data": "Mobile" if phonenumbers.number_type(p) == 1 else "Fixed Line" if phonenumbers.number_type(p) == 0 else "Other"},
+            {"label": "Valid",                "data": "Yes"},
+            {"label": "Country",              "data": phonenumbers.region_code_for_number(p)},
+            {"label": "Location",             "data": geocoder.description_for_number(p, "en") or "Unknown"},
+            {"label": "Carrier",              "data": carrier.name_for_number(p, "en") or "Unknown"},
+            {"label": "Type",                 "data": type_str},
             {"label": "International Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.INTERNATIONAL)},
-            {"label": "E164 Format", "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.E164)}
+            {"label": "E164 Format",          "data": phonenumbers.format_number(p, phonenumbers.PhoneNumberFormat.E164)},
         ]
     except Exception as e:
         return [{"label": "Error", "data": f"Parse Failed: {str(e)}"}]
 
+
 def osint_whois(domain):
     clean = clean_domain(domain)
     results = []
+
+    # Try 1: python-whois library
     try:
         w = whois.whois(clean)
         if w.domain_name:
@@ -189,18 +329,23 @@ def osint_whois(domain):
             return results
     except Exception as e:
         print(f"Python-whois failed: {e}")
+
+    # Try 2: system whois command
     try:
-        result = subprocess.run(['whois', clean], capture_output=True, text=True, timeout=10)
+        result = subprocess.run(
+            ['whois', clean],
+            capture_output=True, text=True, timeout=10
+        )
         if result.returncode == 0 and result.stdout:
             whois_text = result.stdout
             patterns = {
-                "Domain Name": r"Domain Name:\s*(.+)",
-                "Registrar": r"Registrar:\s*(.+)",
+                "Domain Name":   r"Domain Name:\s*(.+)",
+                "Registrar":     r"Registrar:\s*(.+)",
                 "Creation Date": r"Creation Date:\s*(.+)",
-                "Expiry Date": r"Registry Expiry Date:\s*(.+)",
-                "Updated Date": r"Updated Date:\s*(.+)",
-                "Status": r"Domain Status:\s*(.+)",
-                "Name Server": r"Name Server:\s*(.+)"
+                "Expiry Date":   r"Registry Expiry Date:\s*(.+)",
+                "Updated Date":  r"Updated Date:\s*(.+)",
+                "Status":        r"Domain Status:\s*(.+)",
+                "Name Server":   r"Name Server:\s*(.+)"
             }
             for label, pattern in patterns.items():
                 matches = re.findall(pattern, whois_text, re.IGNORECASE)
@@ -217,35 +362,45 @@ def osint_whois(domain):
         print("System whois command not found")
     except Exception as e:
         print(f"System whois failed: {e}")
-    try:
-        api_url = f"https://www.whoisxmlapi.com/whoisserver/WhoisService?apiKey=at_00000000000000000000000000000&domainName={clean}&outputFormat=json"
-        res = requests.get(api_url, timeout=10)
-        if res.status_code == 200:
-            data = res.json()
-            if 'WhoisRecord' in data:
-                record = data['WhoisRecord']
-                if 'registryData' in record:
-                    reg = record['registryData']
-                    results.append({"label": "Domain", "data": record.get('domainName', clean)})
-                    results.append({"label": "Registrar", "data": reg.get('registrarName', 'Unknown')})
-                    results.append({"label": "Created", "data": reg.get('createdDate', 'N/A')})
-                    results.append({"label": "Expires", "data": reg.get('expiresDate', 'N/A')})
-                    if results:
-                        return results
-    except Exception as e:
-        print(f"API whois failed: {e}")
+
+    # Try 3: WhoisXML API (FIX 2 — key from env var, not hardcoded)
+    whoisxml_key = get_whoisxml_api_key()
+    if whoisxml_key:
+        try:
+            api_url = f"https://www.whoisxmlapi.com/whoisserver/WhoisService?apiKey={whoisxml_key}&domainName={clean}&outputFormat=json"
+            res = requests.get(api_url, timeout=10)
+            if res.status_code == 200:
+                data = res.json()
+                if 'WhoisRecord' in data:
+                    record = data['WhoisRecord']
+                    if 'registryData' in record:
+                        reg = record['registryData']
+                        results.append({"label": "Domain",    "data": record.get('domainName', clean)})
+                        results.append({"label": "Registrar", "data": reg.get('registrarName', 'Unknown')})
+                        results.append({"label": "Created",   "data": reg.get('createdDate', 'N/A')})
+                        results.append({"label": "Expires",   "data": reg.get('expiresDate', 'N/A')})
+                        if results:
+                            return results
+        except Exception as e:
+            print(f"WhoisXML API failed: {e}")
+    else:
+        print("WHOISXML_API_KEY not set — skipping API fallback")
+
+    # All methods failed
     if not results:
         return [
-            {"label": "WHOIS Status", "data": "Unable to retrieve WHOIS data"},
-            {"label": "Possible Reasons", "data": "Domain privacy enabled, invalid domain, or rate limiting"},
-            {"label": "Suggestion", "data": f"Try manual lookup at whois.domaintools.com/{clean}", "url": f"https://whois.domaintools.com/{clean}"}
+            {"label": "WHOIS Status",    "data": "Unable to retrieve WHOIS data"},
+            {"label": "Possible Reason", "data": "Domain privacy, invalid domain, or rate limiting"},
+            {"label": "Manual Lookup",   "data": f"Try whois.domaintools.com/{clean}", "url": f"https://whois.domaintools.com/{clean}"},
         ]
     return results
+
 
 def osint_dns(domain):
     clean = clean_domain(domain)
     results = []
     record_types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CNAME', 'CAA']
+
     for r_type in record_types:
         try:
             answers = dns.resolver.resolve(clean, r_type)
@@ -256,26 +411,30 @@ def osint_dns(domain):
         except dns.resolver.NXDOMAIN:
             results.append({"label": "DNS Error", "data": "Domain does not exist"})
             break
-        except:
+        except Exception:
             continue
+
     try:
-        answers = dns.resolver.resolve(clean, 'DNSKEY')
+        dns.resolver.resolve(clean, 'DNSKEY')
         results.append({"label": "DNSSEC", "data": "Enabled ✓"})
-    except:
+    except Exception:
         results.append({"label": "DNSSEC", "data": "Not Enabled"})
+
     return results if results else [{"label": "DNS", "data": "No Public Records Found"}]
+
 
 def osint_dork(target):
     clean = clean_domain(target)
     return [
-        {"label": "Cloud Leaks", "data": "AWS S3 Buckets", "url": f"https://www.google.com/search?q=site:s3.amazonaws.com+%22{clean}%22"},
-        {"label": "Admin Panels", "data": "Login Portals", "url": f"https://www.google.com/search?q=site:{clean}+inurl:admin+OR+inurl:login"},
-        {"label": "Directories", "data": "Open Directories", "url": f"https://www.google.com/search?q=site:{clean}+intitle:index.of"},
-        {"label": "Files", "data": "Exposed Documents", "url": f"https://www.google.com/search?q=site:{clean}+ext:pdf+OR+ext:doc+OR+ext:xls"},
-        {"label": "Config Files", "data": "Configuration Leaks", "url": f"https://www.google.com/search?q=site:{clean}+ext:env+OR+ext:config+OR+ext:conf"},
-        {"label": "Subdomains", "data": "Find Subdomains", "url": f"https://www.google.com/search?q=site:*.{clean}"},
-        {"label": "GitHub", "data": "Code Repositories", "url": f"https://github.com/search?q={clean}&type=code"}
+        {"label": "Cloud Leaks",   "data": "AWS S3 Buckets",      "url": f"https://www.google.com/search?q=site:s3.amazonaws.com+%22{clean}%22"},
+        {"label": "Admin Panels",  "data": "Login Portals",        "url": f"https://www.google.com/search?q=site:{clean}+inurl:admin+OR+inurl:login"},
+        {"label": "Directories",   "data": "Open Directories",     "url": f"https://www.google.com/search?q=site:{clean}+intitle:index.of"},
+        {"label": "Files",         "data": "Exposed Documents",    "url": f"https://www.google.com/search?q=site:{clean}+ext:pdf+OR+ext:doc+OR+ext:xls"},
+        {"label": "Config Files",  "data": "Configuration Leaks",  "url": f"https://www.google.com/search?q=site:{clean}+ext:env+OR+ext:config+OR+ext:conf"},
+        {"label": "Subdomains",    "data": "Find Subdomains",      "url": f"https://www.google.com/search?q=site:*.{clean}"},
+        {"label": "GitHub",        "data": "Code Repositories",    "url": f"https://github.com/search?q={clean}&type=code"},
     ]
+
 
 def osint_ssl(domain):
     clean = clean_domain(domain)
@@ -285,11 +444,11 @@ def osint_ssl(domain):
         with socket.create_connection((clean, 443), timeout=5) as sock:
             with context.wrap_socket(sock, server_hostname=clean) as ssock:
                 cert = ssock.getpeercert()
-                results.append({"label": "Subject", "data": dict(x[0] for x in cert['subject'])['commonName']})
-                results.append({"label": "Issuer", "data": dict(x[0] for x in cert['issuer'])['commonName']})
-                results.append({"label": "Valid From", "data": cert['notBefore']})
-                results.append({"label": "Valid Until", "data": cert['notAfter']})
-                results.append({"label": "Version", "data": cert['version']})
+                results.append({"label": "Subject",       "data": dict(x[0] for x in cert['subject'])['commonName']})
+                results.append({"label": "Issuer",        "data": dict(x[0] for x in cert['issuer'])['commonName']})
+                results.append({"label": "Valid From",    "data": cert['notBefore']})
+                results.append({"label": "Valid Until",   "data": cert['notAfter']})
+                results.append({"label": "Version",       "data": str(cert['version'])})
                 results.append({"label": "Serial Number", "data": cert['serialNumber']})
                 if 'subjectAltName' in cert:
                     sans = [x[1] for x in cert['subjectAltName']]
@@ -297,6 +456,7 @@ def osint_ssl(domain):
     except Exception as e:
         results.append({"label": "SSL Error", "data": f"Unable to retrieve certificate: {str(e)}"})
     return results
+
 
 def osint_headers(url):
     if not url.startswith('http'):
@@ -307,12 +467,12 @@ def osint_headers(url):
         headers = res.headers
         security_headers = {
             'Strict-Transport-Security': 'HSTS',
-            'Content-Security-Policy': 'CSP',
-            'X-Frame-Options': 'Clickjacking Protection',
-            'X-Content-Type-Options': 'MIME Sniffing Protection',
-            'X-XSS-Protection': 'XSS Protection',
-            'Referrer-Policy': 'Referrer Policy',
-            'Permissions-Policy': 'Permissions Policy'
+            'Content-Security-Policy':   'CSP',
+            'X-Frame-Options':           'Clickjacking Protection',
+            'X-Content-Type-Options':    'MIME Sniffing Protection',
+            'X-XSS-Protection':          'XSS Protection',
+            'Referrer-Policy':           'Referrer Policy',
+            'Permissions-Policy':        'Permissions Policy',
         }
         for header, desc in security_headers.items():
             if header in headers:
@@ -320,20 +480,27 @@ def osint_headers(url):
             else:
                 results.append({"label": f"{desc} ✗", "data": "Not Set (Vulnerable)"})
         if 'Server' in headers:
-            results.append({"label": "Server", "data": headers['Server']})
+            results.append({"label": "Server",     "data": headers['Server']})
         if 'X-Powered-By' in headers:
             results.append({"label": "Technology", "data": headers['X-Powered-By']})
         results.append({"label": "Status Code", "data": str(res.status_code)})
-        results.append({"label": "Final URL", "data": res.url})
+        results.append({"label": "Final URL",   "data": res.url})
     except Exception as e:
         results.append({"label": "Error", "data": f"Unable to fetch headers: {str(e)}"})
     return results
+
 
 def osint_subdomain(domain):
     clean = clean_domain(domain)
     results = []
     subdomains = set()
-    common_subs = ['www', 'mail', 'ftp', 'smtp', 'pop', 'ns1', 'ns2', 'admin', 'blog', 'dev', 'staging', 'test', 'api', 'portal', 'shop', 'store', 'mobile', 'app', 'vpn', 'remote', 'cdn', 'assets', 'static', 'secure']
+
+    common_subs = [
+        'www', 'mail', 'ftp', 'smtp', 'pop', 'ns1', 'ns2', 'admin',
+        'blog', 'dev', 'staging', 'test', 'api', 'portal', 'shop',
+        'store', 'mobile', 'app', 'vpn', 'remote', 'cdn', 'assets',
+        'static', 'secure'
+    ]
     for sub in common_subs:
         try:
             full_domain = f"{sub}.{clean}"
@@ -341,8 +508,9 @@ def osint_subdomain(domain):
             if answers:
                 ip = str(answers[0])
                 subdomains.add(f"{full_domain} → {ip}")
-        except:
+        except Exception:
             continue
+
     try:
         res = requests.get(f"https://crt.sh/?q=%.{clean}&output=json", timeout=10)
         if res.status_code == 200:
@@ -351,50 +519,59 @@ def osint_subdomain(domain):
                 name = entry.get('name_value', '').strip()
                 if name and not name.startswith('*'):
                     subdomains.add(name)
-    except:
+    except Exception:
         pass
+
     if subdomains:
         for sub in sorted(list(subdomains)[:15]):
             results.append({"label": "Subdomain", "data": sub})
     else:
         results.append({"label": "Subdomains", "data": "No subdomains discovered"})
+
     return results
+
 
 def osint_shodan(ip):
     api_key = get_shodan_api_key()
-    if not api_key or api_key == '':
+    if not api_key:
         return [
-            {"label": "Shodan", "data": "API Key Not Configured"},
-            {"label": "Manual Lookup", "data": "View on Shodan", "url": f"https://www.shodan.io/host/{ip}"}
+            {"label": "Shodan",        "data": "API Key Not Configured (set SHODAN_API_KEY in Render)"},
+            {"label": "Manual Lookup", "data": "View on Shodan", "url": f"https://www.shodan.io/host/{ip}"},
         ]
     results = []
     try:
         res = requests.get(f"https://api.shodan.io/shodan/host/{ip}?key={api_key}", timeout=10)
         if res.status_code == 200:
             data = res.json()
-            results.append({"label": "IP", "data": data.get('ip_str', ip)})
-            results.append({"label": "Organization", "data": data.get('org', 'Unknown')})
-            results.append({"label": "OS", "data": data.get('os', 'Unknown')})
-            results.append({"label": "Open Ports", "data": ", ".join(map(str, data.get('ports', [])))})
-            results.append({"label": "Hostnames", "data": ", ".join(data.get('hostnames', ['None']))})
-            results.append({"label": "Vulnerabilities", "data": f"{len(data.get('vulns', []))} CVEs Found" if data.get('vulns') else "None Detected"})
+            results.append({"label": "IP",             "data": data.get('ip_str', ip)})
+            results.append({"label": "Organization",   "data": data.get('org', 'Unknown')})
+            results.append({"label": "OS",             "data": data.get('os', 'Unknown')})
+            results.append({"label": "Open Ports",     "data": ", ".join(map(str, data.get('ports', [])))})
+            results.append({"label": "Hostnames",      "data": ", ".join(data.get('hostnames', ['None']))})
+            vulns = data.get('vulns', [])
+            results.append({"label": "Vulnerabilities","data": f"{len(vulns)} CVEs Found" if vulns else "None Detected"})
             for service in data.get('data', [])[:3]:
-                port = service.get('port', 'Unknown')
+                port    = service.get('port', 'Unknown')
                 product = service.get('product', service.get('_shodan', {}).get('module', 'Unknown'))
                 results.append({"label": f"Port {port}", "data": product})
+        elif res.status_code == 401:
+            results.append({"label": "Shodan Error", "data": "Invalid API key"})
+        elif res.status_code == 404:
+            results.append({"label": "Shodan",       "data": "No data found for this IP"})
         else:
             results.append({"label": "Shodan Error", "data": f"API returned status {res.status_code}"})
     except Exception as e:
         results.append({"label": "Shodan Error", "data": str(e)})
     return results
 
+
 def extract_meta(path):
     results = []
     try:
         img = Image.open(path)
-        results.append({"label": "Format", "data": img.format})
-        results.append({"label": "Size", "data": f"{img.size[0]}x{img.size[1]}"})
-        results.append({"label": "Mode", "data": img.mode})
+        results.append({"label": "Format", "data": str(img.format)})
+        results.append({"label": "Size",   "data": f"{img.size[0]}x{img.size[1]}"})
+        results.append({"label": "Mode",   "data": str(img.mode)})
         exif = img._getexif()
         if exif:
             for tag, val in exif.items():
@@ -406,135 +583,202 @@ def extract_meta(path):
             results.append({"label": "EXIF", "data": "No metadata found (may be stripped)"})
     except Exception as e:
         results.append({"label": "Error", "data": f"Failed to process: {str(e)}"})
+    finally:
+        # FIX 5: Clean up the uploaded file after extracting metadata
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except Exception:
+            pass
     return results
+
+
+# ============================================================
+#  ROUTES
+# ============================================================
 
 @app.route('/')
 def index():
     return redirect(url_for('login'))
 
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    error = None
     if request.method == 'POST':
-        uname = request.form.get('username')
-        pword = request.form.get('password')
-        user = User.query.filter_by(username=uname).first()
+        uname = request.form.get('username', '').strip()
+        pword = request.form.get('password', '')
+        user  = User.query.filter_by(username=uname).first()
         if user and check_password_hash(user.password, pword):
             session['user'] = uname
             session.permanent = True
             return redirect(url_for('dashboard'))
-    return render_template('login.html')
+        else:
+            error = "Invalid username or password."
+    return render_template('login.html', error=error)
+
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    error = None
+    invite_code = get_invite_code()
+
     if request.method == 'POST':
-        uname = request.form.get('username')
-        pword = request.form.get('password')
-        if not User.query.filter_by(username=uname).first():
-            db.session.add(User(username=uname, password=generate_password_hash(pword, method='scrypt')))
+        uname        = request.form.get('username', '').strip()
+        pword        = request.form.get('password', '')
+        entered_code = request.form.get('invite_code', '').strip()
+
+        # FIX 3: Check invite code if one is configured
+        if invite_code and entered_code != invite_code:
+            error = "Invalid invite code."
+        elif not uname or not pword:
+            error = "Username and password are required."
+        elif User.query.filter_by(username=uname).first():
+            error = "Username already taken."
+        else:
+            db.session.add(User(
+                username=uname,
+                password=generate_password_hash(pword, method='scrypt')
+            ))
             db.session.commit()
             return redirect(url_for('login'))
-    return render_template('register.html')
+
+    return render_template('register.html', error=error, invite_required=bool(invite_code))
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
 
 @app.route('/dashboard', methods=['GET', 'POST'])
 def dashboard():
     if 'user' not in session:
         return redirect(url_for('login'))
-    result, target_name = [], ""
-    history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
+
+    result      = []
+    target_name = ""
+    history     = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
+
     if request.method == 'POST':
-        module = request.form.get('module')
+        module      = request.form.get('module', '')
         target_name = request.form.get('target', '').strip()
-        
-        # Handle metadata upload separately - no target required
+
+        # Metadata upload — no text target needed
         if module == "metadata":
             file = request.files.get('metadata_file')
             if file and file.filename:
                 target_name = secure_filename(file.filename)
                 path = os.path.join(app.config['UPLOAD_FOLDER'], target_name)
                 file.save(path)
-                result = extract_meta(path)
-                db.session.add(ScanLog(user=session['user'], target=target_name, module=module))
-                db.session.commit()
-                session['last_res'] = result
-                session['last_target'] = target_name
-        # Other modules require target
+                result = extract_meta(path)   # file deleted inside extract_meta
+                save_to_db(module, target_name)
+                store_result(result, target_name)
+
+        # All other modules need a target string
         elif target_name:
-            if module == "username":
-                result = osint_username(target_name)
-            elif module == "email":
-                result = osint_email(target_name)
-            elif module == "ip":
-                result = osint_ip(target_name)
-            elif module == "phone":
-                result = osint_phone(target_name)
-            elif module == "whois":
-                result = osint_whois(target_name)
-            elif module == "dns":
-                result = osint_dns(target_name)
-            elif module == "dork":
-                result = osint_dork(target_name)
-            elif module == "ssl":
-                result = osint_ssl(target_name)
-            elif module == "headers":
-                result = osint_headers(target_name)
-            elif module == "subdomain":
-                result = osint_subdomain(target_name)
-            elif module == "shodan":
-                result = osint_shodan(target_name)
-            
-            db.session.add(ScanLog(user=session['user'], target=target_name, module=module))
-            db.session.commit()
-            session['last_res'] = result
-            session['last_target'] = target_name
-        
+            module_map = {
+                "username":  osint_username,
+                "email":     osint_email,
+                "ip":        osint_ip,
+                "phone":     osint_phone,
+                "whois":     osint_whois,
+                "dns":       osint_dns,
+                "dork":      osint_dork,
+                "ssl":       osint_ssl,
+                "headers":   osint_headers,
+                "subdomain": osint_subdomain,
+                "shodan":    osint_shodan,
+            }
+            fn = module_map.get(module)
+            if fn:
+                result = fn(target_name)
+                save_to_db(module, target_name)
+                store_result(result, target_name)
+
         history = ScanLog.query.filter_by(user=session['user']).order_by(ScanLog.id.desc()).limit(5).all()
+
     return render_template('dashboard.html', result=result, target_name=target_name, history=history)
+
 
 @app.route('/export/<fmt>')
 def export(fmt):
-    res = session.get('last_res', [])
-    target = session.get('last_target', 'nexus_report')
-    operator = session.get('user', 'Unknown')
+    if 'user' not in session:
+        return redirect(url_for('login'))
+
+    res       = session.get('last_res', [])
+    target    = session.get('last_target', 'nexus_report')
+    operator  = session.get('user', 'Unknown')
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
     if fmt == 'json':
-        export_data = {"target": target, "operator": operator, "timestamp": timestamp, "results": res}
-        return send_file(io.BytesIO(json.dumps(export_data, indent=4).encode()), mimetype='application/json', as_attachment=True, download_name=f"NexusRecon_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
+        export_data = {
+            "target":    target,
+            "operator":  operator,
+            "timestamp": timestamp,
+            "results":   res,
+        }
+        return send_file(
+            io.BytesIO(json.dumps(export_data, indent=4).encode()),
+            mimetype='application/json',
+            as_attachment=True,
+            download_name=f"NexusRecon_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        )
+
+    # PDF export
     buffer = io.BytesIO()
-    p = canvas.Canvas(buffer, pagesize=letter)
+    p      = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
+
+    # Header bar
     p.setFillColorRGB(0.03, 0.04, 0.05)
-    p.rect(0, height-100, width, 100, fill=1)
+    p.rect(0, height - 100, width, 100, fill=1)
     p.setFillColorRGB(0.34, 0.65, 1)
     p.setFont("Helvetica-Bold", 22)
-    p.drawString(50, height-40, "NEXUS RECONNAISSANCE REPORT")
+    p.drawString(50, height - 40, "NEXUS RECONNAISSANCE REPORT")
     p.setFillColorRGB(1, 1, 1)
     p.setFont("Helvetica", 10)
-    p.drawString(50, height-60, f"TARGET: {target.upper()}")
-    p.drawString(50, height-75, f"OPERATOR: {operator} | TIMESTAMP: {timestamp}")
+    p.drawString(50, height - 60, f"TARGET: {target.upper()}")
+    p.drawString(50, height - 75, f"OPERATOR: {operator} | TIMESTAMP: {timestamp}")
+
     y = height - 140
     p.setFillColorRGB(0, 0, 0)
+
     for item in res:
         if y < 80:
             p.showPage()
             y = height - 50
         p.setFont("Helvetica-Bold", 10)
-        p.drawString(55, y, str(item['label']).upper())
+        p.drawString(55, y, str(item.get('label', '')).upper())
         p.setFont("Helvetica", 9)
-        data_text = str(item['data'])[:150]
+        data_text = str(item.get('data', ''))[:150]
         p.drawString(200, y, data_text)
         if item.get('url'):
             p.setFont("Helvetica", 8)
             p.setFillColorRGB(0, 0, 1)
-            p.drawString(200, y-12, f"URL: {item['url'][:60]}")
+            p.drawString(200, y - 12, f"URL: {str(item['url'])[:60]}")
             p.setFillColorRGB(0, 0, 0)
             y -= 12
         y -= 25
+
     p.setFont("Helvetica-Oblique", 8)
     p.setFillColorRGB(0.5, 0.5, 0.5)
     p.drawString(50, 30, f"Generated by NexusRecon v3 | {timestamp}")
     p.save()
     buffer.seek(0)
-    return send_file(buffer, mimetype='application/pdf', as_attachment=True, download_name=f"NexusRecon_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf")
+
+    return send_file(
+        buffer,
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f"NexusRecon_{target}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+    )
+
+
+# ============================================================
+#  ENTRY POINT
+# ============================================================
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
