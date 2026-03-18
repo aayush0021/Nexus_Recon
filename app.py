@@ -777,6 +777,80 @@ def export(fmt):
 
 
 # ============================================================
+#  ADMIN ROUTE
+#  Only the first registered user (id=1) can access /admin
+# ============================================================
+
+@app.route('/admin')
+def admin():
+    if 'user' not in session:
+        return redirect(url_for('login'))
+
+    # Only allow the admin user (first account ever created, id=1)
+    current_user = User.query.filter_by(username=session['user']).first()
+    if not current_user or current_user.id != 1:
+        return redirect(url_for('dashboard'))
+
+    # All users with their scan counts
+    users = db.session.query(
+        User.id,
+        User.username,
+        db.func.count(ScanLog.id).label('scan_count')
+    ).outerjoin(ScanLog, User.username == ScanLog.user)\
+     .group_by(User.id, User.username)\
+     .order_by(User.id).all()
+
+    # All scan logs newest first
+    logs = ScanLog.query.order_by(ScanLog.id.desc()).limit(200).all()
+
+    # Stats
+    total_users  = User.query.count()
+    total_scans  = ScanLog.query.count()
+    module_stats = db.session.query(
+        ScanLog.module,
+        db.func.count(ScanLog.id).label('cnt')
+    ).group_by(ScanLog.module).order_by(db.func.count(ScanLog.id).desc()).all()
+
+    return render_template('admin.html',
+        users=users,
+        logs=logs,
+        total_users=total_users,
+        total_scans=total_scans,
+        module_stats=module_stats
+    )
+
+
+@app.route('/admin/delete_user/<int:user_id>', methods=['POST'])
+def delete_user(user_id):
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    current_user = User.query.filter_by(username=session['user']).first()
+    if not current_user or current_user.id != 1:
+        return redirect(url_for('dashboard'))
+    # Prevent deleting yourself
+    if user_id == 1:
+        return redirect(url_for('admin'))
+    user_to_delete = User.query.get(user_id)
+    if user_to_delete:
+        ScanLog.query.filter_by(user=user_to_delete.username).delete()
+        db.session.delete(user_to_delete)
+        db.session.commit()
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/clear_logs', methods=['POST'])
+def clear_logs():
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    current_user = User.query.filter_by(username=session['user']).first()
+    if not current_user or current_user.id != 1:
+        return redirect(url_for('dashboard'))
+    ScanLog.query.delete()
+    db.session.commit()
+    return redirect(url_for('admin'))
+
+
+# ============================================================
 #  ENTRY POINT
 # ============================================================
 
