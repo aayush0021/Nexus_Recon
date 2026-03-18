@@ -850,7 +850,7 @@ def admin():
         db.func.count(ScanLog.id).label('cnt')
     ).group_by(ScanLog.module).order_by(db.func.count(ScanLog.id).desc()).all()
 
-    admin_username = os.environ.get('ADMIN_USERNAME', '') or User.query.order_by(User.id).first().username
+    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
 
     return render_template('admin.html',
         users=users,
@@ -868,15 +868,41 @@ def delete_user(user_id):
         return redirect(url_for('login'))
     if not is_admin_user(session['user']):
         return redirect(url_for('dashboard'))
-    # Prevent deleting the admin account
+    # Only protect the ADMIN_USERNAME account — anyone else can be deleted
+    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
     user_to_delete = User.query.get(user_id)
-    if user_to_delete and is_admin_user(user_to_delete.username):
-        return redirect(url_for('admin'))
     if user_to_delete:
+        # Never allow deleting the admin account
+        if user_to_delete.username == admin_username:
+            return redirect(url_for('admin'))
         ScanLog.query.filter_by(user=user_to_delete.username).delete()
         db.session.delete(user_to_delete)
         db.session.commit()
     return redirect(url_for('admin'))
+
+
+@app.route('/admin/force_delete/<username>', methods=['GET'])
+def force_delete(username):
+    """
+    Emergency delete route — accessible only when logged in as ADMIN_USERNAME.
+    Used to delete accounts that cannot be removed via the normal admin panel.
+    Remove this route after use by deleting it from app.py.
+    """
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    if not is_admin_user(session['user']):
+        return redirect(url_for('dashboard'))
+    admin_username = os.environ.get('ADMIN_USERNAME', '').strip()
+    # Never delete the admin account itself
+    if username == admin_username:
+        return "Cannot delete admin account.", 403
+    user_to_delete = User.query.filter_by(username=username).first()
+    if user_to_delete:
+        ScanLog.query.filter_by(user=username).delete()
+        db.session.delete(user_to_delete)
+        db.session.commit()
+        return f"User '{username}' deleted successfully. <a href='/admin'>Back to admin</a>"
+    return f"User '{username}' not found.", 404
 
 
 @app.route('/admin/clear_logs', methods=['POST'])
