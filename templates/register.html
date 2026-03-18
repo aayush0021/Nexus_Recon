@@ -3,92 +3,306 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>NexusRecon | Enrollment</title>
+    <title>NexusRecon | Enroll</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
         :root {
             --bg: #010409;
             --panel: #0d1117;
-            --green: #238636;
+            --panel2: #161b22;
             --border: #30363d;
-            --text: #c9d1d9;
+            --border2: #21262d;
+            --blue: #58a6ff;
+            --green: #3fb950;
+            --green-dim: rgba(63,185,80,0.08);
+            --red: #f85149;
+            --text: #e6edf3;
+            --muted: #7d8590;
         }
 
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background: var(--bg); color: var(--text); 
-            height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; 
-            padding: 20px; box-sizing: border-box;
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
         }
 
-        /* --- ANTI-YELLOW AUTOFILL FIX --- */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(63,185,80,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(63,185,80,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 200px; height: 200px;
+            border-top: 1px solid rgba(63,185,80,0.1);
+            border-left: 1px solid rgba(63,185,80,0.1);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .corner-br {
+            position: fixed;
+            bottom: 0; right: 0;
+            width: 200px; height: 200px;
+            border-bottom: 1px solid rgba(63,185,80,0.1);
+            border-right: 1px solid rgba(63,185,80,0.1);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            position: relative;
+            z-index: 1;
+            animation: fadeUp 0.4s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-accent {
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--green), transparent);
+            border-radius: 4px 4px 0 0;
+        }
+
+        .card-inner { padding: 32px; }
+
+        @media (max-width: 480px) {
+            .card-inner { padding: 24px 20px; }
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--green);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--green);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+        .brand-sub {
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            margin-top: 3px;
+        }
+
+        .status-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--panel2);
+            border: 1px solid var(--border2);
+            border-radius: 3px;
+            margin-bottom: 24px;
+            font-size: 0.62rem;
+            color: var(--muted);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            flex-shrink: 0;
+        }
+
+        .error-msg {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: rgba(248,81,73,0.08);
+            border: 1px solid rgba(248,81,73,0.3);
+            border-radius: 3px;
+            margin-bottom: 18px;
+            font-size: 0.68rem;
+            color: var(--red);
+        }
+
+        .field { margin-bottom: 18px; }
+
+        .field-label {
+            display: block;
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        input {
+            width: 100%;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 14px;
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-appearance: none;
+        }
+
+        input:focus {
+            border-color: var(--green);
+            background: rgba(63,185,80,0.04);
+        }
+
         input:-webkit-autofill {
-            -webkit-text-fill-color: var(--green) !important;
+            -webkit-text-fill-color: var(--text) !important;
             -webkit-box-shadow: 0 0 0px 1000px #161b22 inset !important;
         }
 
-        .auth-card { 
+        .submit-btn {
             width: 100%;
-            max-width: 400px; 
-            background: var(--panel); 
-            padding: 40px; 
-            border-radius: 12px; 
-            border: 1px solid var(--border); 
+            background: var(--green-dim);
+            border: 1px solid var(--green);
+            color: var(--green);
+            padding: 13px;
+            border-radius: 3px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            margin-top: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .submit-btn:hover, .submit-btn:active {
+            background: var(--green);
+            color: #010409;
+        }
+
+        .card-footer {
+            border-top: 1px solid var(--border2);
+            padding: 16px 32px;
             text-align: center;
-            box-shadow: 0 0 30px rgba(35, 134, 54, 0.05);
-            box-sizing: border-box;
+            font-size: 0.65rem;
+            color: var(--muted);
         }
 
-        /* MOBILE OVERRIDE */
         @media (max-width: 480px) {
-            .auth-card {
-                padding: 30px 20px;
-                border: none;
-                background: transparent;
-            }
-            h2 { font-size: 1.1rem; }
+            .card-footer { padding: 14px 20px; }
         }
 
-        h2 { color: var(--green); letter-spacing: 3px; text-transform: uppercase; font-size: 1.3rem; margin-bottom: 25px; }
-        
-        .input-group { text-align: left; margin-bottom: 20px; }
-        label { font-size: 0.75rem; color: #8b949e; text-transform: uppercase; margin-left: 2px; letter-spacing: 1px; }
-
-        input { 
-            width: 100%; background: #161b22; border: 1px solid var(--border); 
-            color: white; padding: 14px; border-radius: 8px; box-sizing: border-box; 
-            margin-top: 8px; outline: none; transition: 0.3s;
-            font-size: 16px; /* Prevents auto-zoom on mobile */
+        .card-footer a {
+            color: var(--green);
+            text-decoration: none;
+            font-weight: bold;
         }
-        input:focus { border-color: var(--green); box-shadow: 0 0 8px rgba(35, 134, 54, 0.2); }
 
-        button { 
-            width: 100%; background: #21262d; color: var(--green); border: 1px solid var(--green); 
-            padding: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; 
-            margin-top: 20px; transition: 0.2s; text-transform: uppercase;
-            letter-spacing: 1px;
+        .card-footer a:hover { text-decoration: underline; }
+
+        .scan-line {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--green), transparent);
+            animation: scan 3s ease-in-out infinite;
+            opacity: 0.4;
         }
-        button:hover { background: var(--green); color: white; box-shadow: 0 0 15px rgba(35, 134, 54, 0.4); }
 
-        .footer-text { font-size: 0.85rem; margin-top: 25px; color: #8b949e; }
-        .footer-text a { color: var(--green); text-decoration: none; font-weight: bold; transition: 0.3s; }
-        .footer-text a:hover { text-decoration: underline; }
+        @keyframes scan {
+            0%   { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
     </style>
 </head>
 <body>
-    <div class="auth-card">
-        <h2>Enroll Operator</h2>
-        <form method="POST">
-            <div class="input-group">
-                <label>Desired Identifier</label>
-                <input type="text" name="username" placeholder="Username" required autocomplete="username">
+    <div class="corner-br"></div>
+
+    <div class="card">
+        <div class="card-accent"></div>
+        <div class="card-inner">
+
+            <div class="brand">
+                <div class="brand-icon">+</div>
+                <div class="brand-text">
+                    <div class="brand-name">New Operator</div>
+                    <div class="brand-sub">Create Access Profile</div>
+                </div>
             </div>
-            <div class="input-group">
-                <label>Access Passphrase</label>
-                <input type="password" name="password" placeholder="Create Password" required autocomplete="new-password">
+
+            <div class="status-line">
+                <div class="status-dot"></div>
+                <span>ENROLLMENT TERMINAL — OPEN</span>
             </div>
-            <button type="submit">Create Access Profile</button>
-        </form>
-        <p class="footer-text">Already Enrolled? <a href="/login">Auth Terminal</a></p>
+
+            {% if error %}
+            <div class="error-msg">⚠ {{ error }}</div>
+            {% endif %}
+
+            <form method="POST">
+                <div class="field">
+                    <label class="field-label">Operator ID</label>
+                    <input type="text" name="username" placeholder="Choose a username"
+                           required autocomplete="username" autofocus>
+                </div>
+                <div class="field">
+                    <label class="field-label">Access Passphrase</label>
+                    <input type="password" name="password" placeholder="Create a password"
+                           required autocomplete="new-password">
+                </div>
+                <button type="submit" class="submit-btn">Enroll Operator</button>
+            </form>
+
+        </div>
+        <div class="card-footer">
+            Already enrolled? <a href="/login">Login here</a>
+        </div>
+        <div class="scan-line"></div>
     </div>
 </body>
 </html>
